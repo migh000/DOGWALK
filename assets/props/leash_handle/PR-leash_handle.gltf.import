@@ -48,5 +48,6 @@ _subresources={
 }
 }
 }
+file_path="res://assets/props/leash_handle/PR-leash_handle.gltf"
 gltf/naming_version=0
 gltf/embedded_image_handling=1
