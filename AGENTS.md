@@ -4,7 +4,7 @@ DOGWALK is a short Godot 4.4.1 game by Blender Studio: the player steers Chocome
 
 ## Commands
 
-You need Godot 4.4.1 (official build). Point `GODOT` at it, or put it on `PATH` as `godot`. Everything runs without a window.
+You need Godot 4.4.1 (official build). Point `GODOT` at it, or put it on `PATH` as `godot`. The import, the checks and the builds run without a window; `godot --path .` needs a display.
 
 | Step | Command | Time |
 |---|---|---|
