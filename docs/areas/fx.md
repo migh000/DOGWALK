@@ -47,7 +47,7 @@ Visual effects that react to the dogs (footprints, snow trails and puffs, ice tr
 
 ## How to check a change
 
-- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the only unit tests, `tests/unit_tests_value_slicer.tscn`, which covers `source/utility/value_slicer.gd` only. Nothing in this area has a test (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the only unit tests, `tests/unit_tests_value_slicer.tscn`, which covers `source/utility/value_slicer.gd` only. Nothing in this area has a test (`scripts/test.sh` runs only `tests/unit_tests_value_slicer.tscn`).
 - By hand in `godot --path .`: start the game, walk both dogs over snow (trail pieces and puffs, puffs while Chocomel digs), over bare ground (footprints that fade after about 12 s), and on ice (a fading light-blue trail behind Pinda).
 - For a shader change, look at a tree, a character and the ground in the same view, and at the emote bubbles. For `title.gd`, open the title screen, move the mouse over the letters and hover over buttons.
 - `scripts/import.sh` runs a headless import; a shader compile error shows in its output.

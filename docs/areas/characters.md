@@ -63,7 +63,7 @@ Chocomel the dog (the player's character) and Pinda the kid (an autonomous chara
 ## How to check a change
 
 - `scripts/import.sh`: imports the assets (fails on more than 6 import errors); run it once in a fresh copy and after a change in `assets/char/`.
-- `scripts/check.sh`: about 5 s after the import; runs `tests/unit_tests_value_slicer.tscn`, which covers only `source/utility/value_slicer.gd`, and fails when the import changed a tracked file. No test covers `source/entities/` or `assets/char/` (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `scripts/check.sh`: about 5 s after the import; runs `tests/unit_tests_value_slicer.tscn`, which covers only `source/utility/value_slicer.gd`, and fails when the import changed a tracked file. No test covers `source/entities/` or `assets/char/` (`scripts/test.sh` runs only `tests/unit_tests_value_slicer.tscn`).
 - By hand, `godot --path .`: start a new game in the main scene and walk Chocomel around. Check that Pinda follows, the leash draws, Chocomel's idle, moving, pulling and pushing animations play, and the camera follows. Walk onto snow and ice, trip over a shrub or reed, dig and bark, and look for Pinda's falling, crying and getting-up states. For a state change, open `source/levels/animation_testing.tscn`, which instances the player (`source/levels/animation_testing.tscn`).
 - Watch the output log for "WARNING! The character state was already forced previously" (`source/entities/player_entities/chocomel.gd`, `queue_next_character_state`).
 

@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://bxs8n3eue56cx" path="res://assets/textures/menu/user_interface/RB.png" id="5_np5aw"]
 [ext_resource type="Texture2D" uid="uid://brm1xj41qs3qb" path="res://assets/textures/menu/user_interface/tab_reset.png" id="5_ygdif"]
 
-[node name="SettingsMenu" type="Control" node_paths=PackedStringArray("general_tab", "graphics_tab", "sounds_tab", "controls_tab", "auto_save_button", "window_mode_setting", "resolution_setting", "shadow_quality_setting", "dof_button", "ss_aa_button", "master_volume_slider", "music_volume_slider", "ambience_volume_slider", "sfx_volume_slider", "ui_volume_slider", "bass_cut_button", "bass_freq_slider", "audio_mono_button", "mouse_sensitivity_slider")]
+[node name="SettingsMenu" type="Control" node_paths=PackedStringArray("general_tab", "graphics_tab", "sounds_tab", "controls_tab", "auto_save_button", "window_mode_setting", "resolution_setting", "shadow_quality_setting", "dof_button", "ss_aa_button", "vsync_button", "master_volume_slider", "music_volume_slider", "ambience_volume_slider", "sfx_volume_slider", "ui_volume_slider", "bass_cut_button", "bass_freq_slider", "audio_mono_button", "mouse_sensitivity_slider")]
 process_mode = 3
 layout_mode = 3
 anchor_right = 0.5
@@ -30,6 +30,7 @@ resolution_setting = NodePath("TabContainer/Graphics/ScrollContainerGraphics/VBo
 shadow_quality_setting = NodePath("TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/ShadowSetting/HBoxContainer/ShadowSetting")
 dof_button = NodePath("TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/DOFSetting/HBoxContainer/DOFButton")
 ss_aa_button = NodePath("TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/AASetting/HBoxContainer/AAButton")
+vsync_button = NodePath("TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/VSyncSetting/HBoxContainer/VSyncButton")
 master_volume_slider = NodePath("TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Master")
 music_volume_slider = NodePath("TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Music")
 ambience_volume_slider = NodePath("TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Ambience")
@@ -197,6 +198,22 @@ layout_mode = 2
 text = "Anti-Aliasing"
 
 [node name="AAButton" type="CheckBox" parent="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/AASetting/HBoxContainer"]
+layout_mode = 2
+text = "(enables auto saving)"
+clip_text = true
+
+[node name="VSyncSetting" type="MarginContainer" parent="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings"]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/VSyncSetting"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="VSyncLabel" type="Label" parent="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/VSyncSetting/HBoxContainer"]
+layout_mode = 2
+text = "V-Sync"
+
+[node name="VSyncButton" type="CheckBox" parent="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/VSyncSetting/HBoxContainer"]
 layout_mode = 2
 text = "(enables auto saving)"
 clip_text = true
@@ -541,6 +558,7 @@ icon = ExtResource("5_ygdif")
 [connection signal="item_selected" from="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/ShadowSetting/HBoxContainer/ShadowSetting" to="." method="_on_shadow_setting_item_selected"]
 [connection signal="toggled" from="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/DOFSetting/HBoxContainer/DOFButton" to="." method="_on_dof_button_toggled"]
 [connection signal="toggled" from="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/AASetting/HBoxContainer/AAButton" to="." method="_on_aa_button_toggled"]
+[connection signal="toggled" from="TabContainer/Graphics/ScrollContainerGraphics/VBoxContainerGraphicsSettings/VSyncSetting/HBoxContainer/VSyncButton" to="." method="_on_vsync_button_toggled"]
 [connection signal="value_changed" from="TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Master" to="." method="_on_master_volume_slider_value_changed"]
 [connection signal="value_changed" from="TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Music" to="." method="_on_music_volume_slider_value_changed"]
 [connection signal="value_changed" from="TabContainer/Sounds/ScrollContainer/VBoxContainerSounds/GridContainer/VolumeSlider_Ambience" to="." method="_on_ambience_volume_slider_value_changed"]

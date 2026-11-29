@@ -36,6 +36,7 @@ The autoload singletons that hold shared game state: input, settings, saves, the
 - Saving is allowed only in `GAMEPLAY`, outside a gate sequence and outside Pinda's `INTERACTION` state (`source/globals/save_manager.gd`, `can_save`).
 - Every setting listed in `settings_dict` and `settings_defaults` has both an `<name>_apply` and an `<name>_store` function, because `apply` and `store` call them by name (`source/globals/settings.gd`, `apply`, `store`).
 - Values equal to their default are not written to `settings.cfg` (`source/globals/settings.gd`, `save_settings`).
+- V-Sync is the Graphics setting `vsync`, on by default as Godot's own default (`project.godot` sets no `display/window/vsync/vsync_mode`). `vsync_apply` sets `DisplayServer.VSYNC_ENABLED` or `VSYNC_DISABLED` when settings load and when the player toggles it; off is kept as `vsync=false` under `[Graphics]` in `user://settings.cfg`, on is not written (`source/globals/settings.gd`, `vsync_apply`, `vsync_store`; `tests/unit_tests_settings.gd`).
 - `Context` fields are filled by the nodes themselves on ready; the owner of a field sets it, not `Context` (`source/globals/context.gd`, comment above the `@onready` vars; `source/levels/world.gd` sets `Context.level`).
 - Gameplay input is read only in `GAMEPLAY` and `INTRO`, and only while `bypass_controls` is false (`source/globals/input_controller.gd`, `_process`).
 - Debug hotkeys and `Quit` are active only when the build lacks the `release` feature (`source/globals/input_controller.gd`, `process_gameplay_input`).
@@ -54,7 +55,8 @@ The autoload singletons that hold shared game state: input, settings, saves, the
 
 ## How to check a change
 
-- `scripts/check.sh`: runs the only unit tests, which cover `source/utility/value_slicer.gd` only (about 5 s after `scripts/import.sh`). Nothing in `source/globals/` has a test (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `scripts/check.sh`: runs the unit tests of `scripts/test.sh`, which cover `source/utility/value_slicer.gd` only (about 5 s after `scripts/import.sh`).
+- `tests/unit_tests_settings.tscn` covers the V-Sync setting only; `scripts/test.sh` does not run it yet. Run it with `godot --headless --path . --quit-after 120 res://tests/unit_tests_settings.tscn` and look for `All unit_tests_vsync() tests successful!` and no `Assertion failed`. It writes `user://settings.cfg` and puts the player's V-Sync choice back.
 - By hand with `godot --path .`: the launch logos appear, then the main menu; start a game and move with the mouse and with a gamepad (the cursor icons should switch); open Settings, change volume and resolution, restart and see them kept; pick up an item, pause and save, return to the main menu and press Continue (Pinda walks to Chocomel and the items stay held).
 
 ## Decisions

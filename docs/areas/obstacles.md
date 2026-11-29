@@ -34,7 +34,7 @@ Scripts for the solid, trippable and reactive objects in a level: trees, rocks, 
 - A script that a character should treat as physical declares `is_physical_object`; characters test `"is_physical_object" in node` (`source/entities/player_entities/pinda.gd`).
 - An entity that is animating is a key in `ToppleManager.toppled_entities` or `WiggleManager.wiggle_entities`, and is erased when the animation ends (`source/obstacles/topple_entity_class.gd` `procedural_topple_anim`, `source/obstacles/bushes.gd` `end_wiggle`).
 - The group names `TrippingHazard`, `CollisionGrass` and `TerrainSnow` are the names scenes use (`source/obstacles/testing/grass.tscn`, `source/obstacles/snow.gd`).
-- No unit test covers any rule above (`ls tests/` shows only `unit_tests_value_slicer.*`).
+- No unit test covers any rule above (`scripts/test.sh` runs only `tests/unit_tests_value_slicer.tscn`).
 
 ## Easy to break
 

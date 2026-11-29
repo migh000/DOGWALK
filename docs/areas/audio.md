@@ -50,7 +50,7 @@ Plays the adaptive music (clip switching by game state, layered gameplay stems b
 
 ## How to check a change
 
-- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the only unit tests, `tests/unit_tests_value_slicer.tscn`, which cover `source/utility/value_slicer.gd` only. Nothing in `tests/` covers audio (`ls tests/` shows only the value slicer files).
+- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the only unit tests, `tests/unit_tests_value_slicer.tscn`, which cover `source/utility/value_slicer.gd` only. Nothing in `tests/` covers audio (`ls tests/`: the value slicer and the V-Sync setting tests).
 - `scripts/import.sh` for a changed audio file under `assets/music/` or `assets/sfx/`; `scripts/check.sh` fails when an import changes a tracked file.
 - By hand in `godot --path .`, with sound on:
   - Main menu to intro to gameplay: the music clip changes without a gap.

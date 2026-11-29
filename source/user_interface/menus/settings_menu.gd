@@ -12,6 +12,7 @@ extends Control
 @export var shadow_quality_setting : OptionButton
 @export var dof_button : CheckBox
 @export var ss_aa_button : CheckBox
+@export var vsync_button : CheckBox
 
 @export var master_volume_slider : HSlider
 @export var music_volume_slider : HSlider
@@ -39,6 +40,7 @@ var settings_sync : Dictionary = {
 	"shadow_quality": option_string_apply,
 	"dof": toggle_apply,
 	"ss_aa": toggle_apply,
+	"vsync": toggle_apply,
 	## Sounds
 	"master_volume": value_apply,
 	"music_volume": value_apply,
@@ -104,6 +106,7 @@ func init_settings_dict():
 		"shadow_quality": shadow_quality_setting,
 		"dof": dof_button,
 		"ss_aa": ss_aa_button,
+		"vsync": vsync_button,
 		## Sounds
 		"master_volume": master_volume_slider,
 		"music_volume": music_volume_slider,
@@ -204,6 +207,9 @@ func _on_dof_button_toggled(toggled_on: bool) -> void:
 
 func _on_aa_button_toggled(toggled_on: bool) -> void:
 	Settings.apply("ss_aa", toggled_on, !silent_sync)
+
+func _on_vsync_button_toggled(toggled_on: bool) -> void:
+	Settings.apply("vsync", toggled_on, !silent_sync)
 
 func _on_master_volume_slider_value_changed(value: float) -> void:
 	Settings.apply("master_volume", value, !silent_sync)

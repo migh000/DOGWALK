@@ -32,6 +32,8 @@ var ss_aa : bool = true:
 		).call_deferred()
 		
 
+var vsync : bool = true
+
 var bass_cut_active : bool = false
 var bass_cut_freq : float = 60
 var audio_mono_active : bool = false
@@ -45,7 +47,8 @@ var settings_dict : Dictionary = {
 			"resolution",
 			"shadow_quality",
 			"dof",
-			"ss_aa"
+			"ss_aa",
+			"vsync"
 		],
 		"Sounds" : [
 			"master_volume",
@@ -74,6 +77,7 @@ var settings_defaults : Dictionary = {
 		"shadow_quality": "DEFAULT",
 		"dof": true,
 		"ss_aa": true,
+		"vsync": true,
 	},
 	## Sounds
 	"Sounds" : {
@@ -256,6 +260,14 @@ func ss_aa_apply(value: bool) -> void:
 
 func ss_aa_store(value: bool) -> void:
 	config.set_value("Graphics", "ss_aa", value)
+	Settings.save_settings()
+
+func vsync_apply(value: bool) -> void:
+	vsync = value
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
+
+func vsync_store(value: bool) -> void:
+	config.set_value("Graphics", "vsync", value)
 	Settings.save_settings()
 	
 func master_volume_apply(value: float) -> void:

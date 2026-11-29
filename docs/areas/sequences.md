@@ -52,7 +52,7 @@ Scripted story beats: the intro (snowman and branch), the gate challenge, the en
 
 ## How to check a change
 
-- `scripts/check.sh`: unit tests and a clean-tree check, about 5 s after `scripts/import.sh`. It covers only `source/utility/value_slicer.gd` (`tests/unit_tests_value_slicer.tscn`); nothing tests this area (`ls tests/` shows only that test).
+- `scripts/check.sh`: unit tests and a clean-tree check, about 5 s after `scripts/import.sh`. It covers only `source/utility/value_slicer.gd` (`tests/unit_tests_value_slicer.tscn`); nothing tests this area (`scripts/test.sh` runs only that test).
 - For `animations/` changes run `scripts/import.sh`. It fails on more than 6 import errors, and `scripts/check.sh` fails when the import changes a tracked file (`README.md`, "Known output").
 - By hand in `godot --path .`: start a new game from the main menu and watch the intro to the point where Chocomel is released; walk Pinda to the gate and run the three inspections through unlocking; set `Context.debug` flags to jump to the ending, then watch the ceremony and the credits through to the return to the menu.
 
