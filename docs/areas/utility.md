@@ -62,7 +62,7 @@ Small helper scripts shared by other areas: a value slicer for stable angle and 
 ## How to check a change
 
 - `scripts/check.sh`: runs `scripts/test.sh` (headless Godot on the test scene), then fails if a tracked file changed. About 5 s after `scripts/import.sh`.
-- `tests/unit_tests_value_slicer.tscn` is the only unit test and covers `source/utility/value_slicer.gd` only (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `tests/unit_tests_value_slicer.tscn` is the only unit test `scripts/test.sh` runs and covers `source/utility/value_slicer.gd` only. `tests/unit_tests_settings.tscn` covers the V-Sync setting of `Settings` and is run by hand ([globals](globals.md)).
 - No test covers `collectable_item.gd`, `light_area.gd`, `pivot_grid.gd`, `procedural_animator.gd`, `debug_settings.gd` or `animate_creek.gd` (`git grep -l` for these names in `tests/` finds nothing).
 - By hand, run `godot --path .`: pick up, carry and place an item on the snowman and watch the prop pose change (`CollectableItem`); walk through a `LightArea` and watch the lights fade; pull the leash around an object (`PivotGrid`); watch the creek water scroll.
 - For `DebugSettings`, set a flag on the `DebugSettings` node in `source/entities/player.tscn` and start the game to see the skipped sequence.

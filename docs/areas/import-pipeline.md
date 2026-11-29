@@ -49,7 +49,7 @@ The editor plugin and scripts that turn Blender Studio glTF exports into Godot s
 
 - `scripts/import.sh`: imports every asset headless, twice, and fails above 6 errors on the second run. This runs the plugin on every glTF.
 - `scripts/check.sh`: runs the unit tests, then fails if the import changed a tracked file. About 5 s after `scripts/import.sh`.
-- `tests/unit_tests_value_slicer.tscn` is the only unit test and covers `source/utility/value_slicer.gd`. No test covers this area (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `tests/unit_tests_value_slicer.tscn` is the only unit test and covers `source/utility/value_slicer.gd`. No test covers this area (`scripts/test.sh` runs only `tests/unit_tests_value_slicer.tscn`).
 - By hand: open `godot --path .` and run "Batch Reimport Custom" on the `ScriptTools` node in `tools/script_tools.tscn` with `CUSTOM_PATH` set to one asset folder. Then open one `.tscn` there (for example under `res://assets/props/`) and check collision shapes, instanced child assets and materials. Run `git diff` for unwanted `.tres` changes.
 
 ## Decisions

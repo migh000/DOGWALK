@@ -7,7 +7,7 @@ The 2D and 3D screens the player sees outside the world: launch logos, main menu
 - `source/user_interface/menus/menu_ui.tscn`, `source/user_interface/menus/menu_ui.gd`: `MenuUI`, a `SubViewportContainer` that holds the main menu and pause menu and registers itself as `Context.menu_ui`.
 - `source/user_interface/menus/main_menu.gd`: main menu states (`MAIN`, `SETTINGS`), new game / continue / settings / quit buttons, the fade into gameplay.
 - `source/user_interface/menus/pause.gd`: pause menu, toggled by the `Pause` input action; save, load, back to main menu, quit.
-- `source/user_interface/menus/settings_menu.gd`: tabbed settings screen shared by the main and pause menus.
+- `source/user_interface/menus/settings_menu.gd`: tabbed settings screen shared by the main and pause menus. The Graphics tab has Window, Resolution, Shadow Quality, Depth of Field, Anti-Aliasing and V-Sync (`source/user_interface/menus/settings_menu.tscn`, `VBoxContainerGraphicsSettings`).
 - `source/user_interface/menus/menu_theme.tres`: theme used by the menus and by the credits scenes.
 - `source/user_interface/menus/label.gd`, `source/user_interface/menus/support_button.gd`: scaled `Label`, and the Blender Studio support button.
 - `source/user_interface/launch_logos.gd`, `source/user_interface/launch_logos.tscn`: startup logo animation.
@@ -55,7 +55,7 @@ The 2D and 3D screens the player sees outside the world: launch logos, main menu
 
 ## How to check a change
 
-- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the only unit tests, `tests/unit_tests_value_slicer.tscn`, which cover `source/utility/value_slicer.gd` only. No test covers this area (`ls tests/` lists only `unit_tests_value_slicer.*`).
+- `scripts/check.sh` (about 5 s after `scripts/import.sh`) runs the unit tests of `scripts/test.sh`, `tests/unit_tests_value_slicer.tscn`, which cover `source/utility/value_slicer.gd` only. No test covers this area's scenes; `tests/unit_tests_settings.tscn` checks the V-Sync setting in `Settings` (see [globals](globals.md)).
 - By hand in `godot --path .`: the launch logos play, then the main menu shows. Check Continue (disabled without a save), New Game, Settings (every tab, Reset, Back, tab switching with keyboard and gamepad), and Quit.
 - In gameplay, press the `Pause` action. Check Continue, Save, Load, Settings, Main Menu and Save & Quit, and check the mouse cursor and the debug overlay (the `GameStatus.debug_ui` toggle in `source/globals/input_controller.gd`).
 - Scene (`.tscn`) edits need `scripts/import.sh` first, which fails on more than 6 import errors (`README.md`).
