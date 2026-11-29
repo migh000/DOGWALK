@@ -36,3 +36,11 @@ Date: 2026-11-29
 
 - Why: the repository had no place for designs and no named decider.
 - Evidence: [restated by the repository owner on #2](https://github.com/migh000/DOGWALK/pull/2#issuecomment-7253696891)
+
+## T1 and T2 merge alone on green checks
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-29
+
+- Why: the owner wants the factory to merge fixes and small additions without waiting for an approval; gate paths, T3 and T4 still need a person. `factory.yml` sets `automerge: true` for T1 and T2, and the ruleset on `main` no longer requires an approving review.
+- Evidence: restated on this pull request

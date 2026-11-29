@@ -28,7 +28,7 @@ tiers:
     title: Fix
     label: "tier::1"
     checks: [check, factory-docs, ai-review]
-    automerge: false               # until 20 T1 pull requests in a row a person approved unchanged (configure.md)
+    automerge: true                # the owner's decision 2026-11-29: T1 merges alone on green checks
     triage: |
       The code contradicts DOCUMENTED behaviour, and the fix brings it back. Documented means a
       line in an area doc, the user docs, a test, or docs/decisions.md; the triage
@@ -52,7 +52,7 @@ tiers:
     title: Addition
     label: "tier::2"
     checks: [check, factory-docs, ai-review]
-    automerge: false               # the merger merges once a person approved
+    automerge: true                # the owner's decision 2026-11-29: T2 merges alone on green checks
     triage: |
       A small new option, value or field in an existing area; everything else works as
       before. Also a fix with no doc line to quote, when nothing is left to decide: a text the
