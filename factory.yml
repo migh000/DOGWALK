@@ -185,4 +185,5 @@ gate_paths:
   - "scripts/**"
 
 scope:
-  mode: full
+  mode: own
+  label: factory
