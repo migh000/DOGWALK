@@ -40,5 +40,6 @@ _subresources={
 }
 }
 }
+file_path="res://assets/props/treat/PR-treat.gltf"
 gltf/naming_version=0
 gltf/embedded_image_handling=1

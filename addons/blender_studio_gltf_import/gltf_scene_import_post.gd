@@ -2,6 +2,10 @@
 extends EditorScenePostImportPlugin
 
 var DEBUG = 0
+## Committed material files win over the values in the glTF files.
+## A material that already has a shader was set up by hand: leave it as it is.
+## Set to true to copy the glTF values over every material again.
+const UPDATE_EXISTING_MATERIALS := false
 var MATERIALS : Dictionary = {}
 
 var gltf_path = null
@@ -69,7 +73,9 @@ func register_and_optimize_animations(import_config: ConfigFile, gltf: Dictionar
 		if not anim:
 			push_warning('Could not find animation resource at '+subres['animations'][anim_name]['save_to_file/path'])
 		
-		anim_lib.add_animation(anim.resource_name, anim)
+		# Committed libraries win: never replace an animation the library already has.
+		if not anim_lib.has_animation(anim.resource_name):
+			anim_lib.add_animation(anim.resource_name, anim)
 		
 		optimize_animation(anim)
 		
@@ -163,6 +169,8 @@ func update_material(mat: Material, ref_mat: Material, mat_info: Dictionary) -> 
 		print('UPDATING MATERIAL: '+mat_name)
 		print('Material Info: '+str(mat_info))
 		print('Material Resource: '+str(mat))
+	if mat.get_class() == 'ShaderMaterial' and mat.shader and not UPDATE_EXISTING_MATERIALS:
+		return
 	if mat.get_class() == 'ShaderMaterial':
 		if not mat.shader:
 			mat.shader = preload('res://source/shaders/paper-default.gdshader')

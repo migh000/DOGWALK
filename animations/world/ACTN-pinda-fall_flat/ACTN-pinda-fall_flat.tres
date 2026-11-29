@@ -9,7 +9,7 @@ stream_0/stream = ExtResource("1_vyvmk")
 
 [resource]
 resource_name = "ACTN-pinda-fall_flat"
-length = 0.8335
+length = 0.833333
 step = 0.0416667
 tracks/0/type = "position_3d"
 tracks/0/imported = true

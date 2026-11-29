@@ -40,5 +40,6 @@ _subresources={
 }
 }
 }
+file_path="res://assets/props/pinda_camera/PR-pinda_camera.gltf"
 gltf/naming_version=0
 gltf/embedded_image_handling=1

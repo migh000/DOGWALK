@@ -6698,4 +6698,4 @@ tracks/954/keys = {
 }],
 "times": PackedFloat32Array(0.166667)
 }
-tracks/954/use_blend = false
+tracks/954/use_blend = true
