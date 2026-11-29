@@ -13,9 +13,9 @@ The machine was busy during the timed runs: load average 5 at the first import, 
 Start (docs):    contracts (results file 1 said map; S5 rechecked in the factory's setup pull request, below). An agent finds `AGENTS.md`, 10 area docs, an overview and four decisions a person confirmed, and every link and path resolves.
 Finish (checks): Change and verify. Install, build, tests, fast check, clean worktrees, two worktrees at once and CI all pass from a fresh worktree. See it run is not reached: the game has no way to capture a screen or an end-to-end test (F10, F12), and its start command needs a display (F9).
 
-Blocking an agent today:
+Blocking an agent today: none.
 
-Questions for you: 4 (below). Plan: Finish, nothing blocking left; Start, one comment from you and one doc fix; yours: 3 items.
+Questions for you: 3 open, 1 answered (below). Plan: Finish, nothing blocking left; Start, the window line of S7 is fixed and S8 waits for 15 merged changes; yours: 3 items.
 Results per practice: agent-readiness-results/1.md (163 practices: 15 pass, 8 partial, 3 fail, 83 n/a, 12 unknown, 6 finding, 36 not needed yet).
 
 ## Since the last assessment
@@ -195,7 +195,6 @@ Not assessed: the tree holds no factory's files and nobody asked for the assessm
 ## Answers from you
 
 - Question 1 (restate the decisions): "yes to the four decisions in docs/decisions.md", [comment on #2](https://github.com/migh000/DOGWALK/pull/2#issuecomment-7253696891).
-(none yet)
 
 ## Plan
 
