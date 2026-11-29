@@ -22,7 +22,7 @@ Scripted story beats: the intro (snowman and branch), the gate challenge, the en
 - Uses: characters, through `force_next_character_state`, `queue_next_character_state`, `force_next_animation`, `animation_tree` and `reached_point_of_interest` on Pinda and Chocomel (`source/sequences/intro.gd`, `source/sequences/sequence_gate.gd`)
 - Uses: world, through the props `res://assets/props/pinda_camera/PR-pinda_camera.tscn`, `PR-treat.tscn`, `PR-leash_handle.tscn` and the nodes `EndingCamera`, `CameraMagnetZone_branch`, `CameraMagnetZone_leash_point` found by name in the level (`source/sequences/ending.gd`, `source/sequences/intro.gd`)
 - Uses: ui, through `Context.menu_ui` (`CreditsDummy`, `main_menu`, `pause_menu`) and `res://assets/videos/credits_making_of.ogv` (`source/sequences/credits/credits.gd`)
-- Used by: ui, `MainMenu` creates `Intro` and calls `intro.start()` and `intro.stop()`; the credits button instances `credits.tscn` (`source/user_interface/menus/main_menu.gd`)
+- Used by: ui, `MainMenu` creates `Intro` and calls its `start` and `stop`; the credits button instances `credits.tscn` (`source/user_interface/menus/main_menu.gd`)
 - Used by: ui, `res://source/user_interface/menus/background_elements_ui.tscn` uses `background_elements_ui.gd` (`source/user_interface/menus/background_elements_ui.tscn`)
 - Used by: globals, `GameStatus.trigger_ending` creates `Ending`; `load_state` calls `skip_gate_challenge`; `SaveManager` and `Context` read `Context.sequence_gate` (`source/globals/game_status.gd`, `source/globals/save_manager.gd`, `source/globals/context.gd`)
 - Used by: characters, `Pinda` reads `Context.sequence_gate.active_sequence` (`source/entities/player_entities/pinda.gd`)
@@ -42,7 +42,7 @@ Scripted story beats: the intro (snowman and branch), the gate challenge, the en
 ## Easy to break
 
 - Connect/disconnect pairs on `animation_finished` and `reached_point_of_interest` are manual. A missed disconnect makes a step fire twice or a later sequence advance early; an extra disconnect logs an error (`source/sequences/sequence_gate.gd`, `source/sequences/intro.gd`)
-- `advance_sequence` indexes `sequence_states.keys()` and calls `sequence_init[...]`. Advancing past the last state or onto a state with no entry is a runtime error (`source/sequences/intro.gd`, `source/sequences/ending.gd`)
+- `advance_sequence` indexes the keys of `sequence_states` and calls `sequence_init[...]`. Advancing past the last state or onto a state with no entry is a runtime error (`source/sequences/intro.gd`, `source/sequences/ending.gd`)
 - Bone names `Pinda-intro`, `Chocomel-intro`, `Pinda`, and the gate bones read by `find_bone` place the characters. Renaming a bone in the glTF puts them at the origin (`source/sequences/intro.gd`, `source/sequences/ending.gd`, `source/sequences/sequence_gate.gd`)
 - Level nodes found by `find_child` (`EndingCamera`, `CameraMagnetZone_branch`) return null if renamed, and the sequence fails with a null error at start (`source/sequences/intro.gd`, `source/sequences/ending.gd`)
 - Gate spots 2 and 3 are documented as rotated 180 degrees off, and spot 1 sometimes a few degrees (`source/sequences/sequence_gate.gd`, comment `BUG` in `queue_pinda_to_gate_transform`)

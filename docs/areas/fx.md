@@ -22,7 +22,7 @@ Visual effects that react to the dogs (footprints, snow trails and puffs, ice tr
 - Uses: [characters](characters.md), through `entity.terrain_detector.current_terrain_state`, the `terrain_state_changed` signal, `entity.velocity`, `entity.current_animation_state == "Digging"` and `Chocomel` (`source/fx/snow_fx/snow_interaction.gd`, `source/fx/ice_fx/ice_interaction.gd`, `source/entities/player_entities/terrain_detector.gd`).
 - Uses: [globals](globals.md), through `Constants.terrain_states` (SNOW, ICE), `Context.player.chocomel_speed` and `Context.camera.camera3D` (`source/fx/snow_fx/snow_interaction.gd`, `source/fx/title.gd`).
 - Uses: [globals](globals.md), through `InputController.window_size` for mouse speed in the title (`source/fx/title.gd`).
-- Uses: the `lines_and_trails_3d` addon, through `Line3D` points and `rebuild()` for the ice trail (`source/fx/ice_fx/ice_interaction.gd`, `addons/lines_and_trails_3d/line_3d.gd`).
+- Uses: the `lines_and_trails_3d` addon, through `Line3D` points and `rebuild` for the ice trail (`source/fx/ice_fx/ice_interaction.gd`, `addons/lines_and_trails_3d/line_3d.gd`).
 - Uses: global shader parameters `chocomel_position` and `pinda_position`, declared in `project.godot` under `[shader_globals]` and set by `RenderingServer.global_shader_parameter_set` in the dog scripts (`project.godot`, `source/entities/player_entities/chocomel.gd`, `source/entities/player_entities/pinda.gd`). The shaders only mention them in comments (`git grep -n chocomel_position source/shaders` finds only commented uses).
 
 ## Must stay true

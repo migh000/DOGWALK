@@ -24,7 +24,7 @@ Small helper scripts shared by other areas: a value slicer for stable angle and 
 - Uses: world, through the `CameraMagnetZone` export of `CollectableItem` (`source/utility/collectable_item.gd`)
 - Used by: characters, through the `ValueSlicer` exports and `get_snapped_slice` (`source/entities/player_entities/chocomel.gd`, `source/entities/player_entities/pinda.gd`)
 - Used by: characters, through `PivotGrid` preloaded by `leash.gd` (`initialize_grid`, `cells_along_point_sequence`, `pivots_around_cells`) (`source/entities/player_entities/leash.gd`)
-- Used by: characters, through `ProceduralAnimator.new()` added to the skeleton and the `_on_bone_has_been_transformed*` methods (`source/entities/player_entities/pinda.gd`)
+- Used by: characters, through a new `ProceduralAnimator` added to the skeleton and the `_on_bone_has_been_transformed*` methods (`source/entities/player_entities/pinda.gd`)
 - Used by: characters, through `source/utility/debug_settings.tscn` instanced in the player scene (`source/entities/player.tscn`)
 - Used by: sequences, through `Context.debug.skip_*` flags (`source/sequences/intro.gd`, `source/sequences/ending.gd`, `source/sequences/credits/credits.gd`)
 - Used by: world, through `light_area.gd` set on Area3D nodes in the level scenes (`source/levels/world.tscn`, `source/levels/animation_testing.tscn`)
