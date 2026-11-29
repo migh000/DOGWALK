@@ -1,134 +1,195 @@
 # Agent readiness: migh000/DOGWALK
 
-Commit 34c527e59939fd40d315144aabe5127a571d8e71 (main), 2026-11-28, assessed by Kiro (Claude Opus 5.5) on Linux, x86_64.
-Results file: agent-readiness-results/0.md. Code host: read. History: full (one commit).
-Caches used from this machine: none (Godot config, data and cache dirs pointed into the scratch directory).
-Tools brought in: Godot 4.4.1-stable Linux x86_64 (sha512 checked against the release's SHA512-SUMS.txt); Godot 4.4.1 export templates (sha512 checked).
-Judged by: e76e06443315e3f833ed62d90ecbd0917526f5e4. Themes left out: none.
+Commit 803d9b53067eff463d93db3fb586c2efa259ee19 (detached, head of `agent-readiness/docs-2026-11-29`), 2026-11-29, assessed by Kiro on Linux 6.12, x86_64.
+Results file: agent-readiness-results/1.md. Code host: read. History: full (7 commits).
+Caches used from this machine: none (Godot's config, data and cache folders were pointed into the scratch directory).
+Tools brought in: Godot 4.4.1-stable Linux x86_64 (sha512 of the release zip checked against the release's SHA512-SUMS.txt, the unpacked binary has the same sha512 as the zip's content); Godot 4.4.1 export templates `.tpz` (1,206,040,900 bytes, sha512 checked against the same file).
+Judged by: fdb0cf1fa665a810e2ef5ee5ccb4b553f4ff8a7b. Themes left out: none.
 
-The machine was busy during the timed runs (load average 7 to 27 on 8 cores), so every time below is an upper bound.
+The machine was busy during the timed runs: load average 5 at the first import, 1.4 at the export, 11 at the second import and 8 at the warm re-import (8 cores). The times are upper bounds. The question test was not run (see S8).
 
 ## Summary
 
-Start (docs):    none. An agent learns nothing beyond "this is a Godot project": no entry point, no areas, no commands.
-Finish (checks): Not ready. Import, export, tests and game start all work by hand, but nothing is documented, the import dirties 159 tracked files, a failed test does not fail the command, and there is no CI.
+Start (docs):    map. An agent finds `AGENTS.md`, 10 area docs and an overview, and every link and path resolves. `contracts` is one practice away: the four decisions in `docs/decisions.md` are written by an agent and no person has restated them on the code host yet (S5).
+Finish (checks): Change and verify. Install, build, tests, fast check, clean worktrees, two worktrees at once and CI all pass from a fresh worktree. See it run is not reached: the game has no way to capture a screen or an end-to-end test (F10, F12), and its start command needs a display (F9).
 
 Blocking an agent today:
-- No CI (F8): nothing checks a change before it merges.
-- No entry point or area docs (S1-S5): an agent does not know where anything lives.
-- The import rewrites 159 tracked `*.import` and `*.tres` files (F6): every change starts dirty.
-- The test command exits 0 even when an assert fails (F3), and no one command runs the checks (F5).
-- Issues are disabled on this repository, so there is nothing for a factory to take.
+- S5: `docs/decisions.md` says "Evidence: restated on this merge request" for each of its 4 entries, but [PR #2](https://github.com/migh000/DOGWALK/pull/2) has no comment from a person. Until the owner restates them, Start stays at `map`.
 
-Questions for you: 7 (below). Plan: Finish, one merge request (agent); Start, one merge request after your answers (agent); yours: 4 items.
-Results per practice: agent-readiness-results/0.md (163 practices: 3 pass, 4 partial, 16 fail, 89 n/a, 9 unknown, 6 finding, 36 not needed yet).
+Questions for you: 4 (below). Plan: Finish, nothing blocking left; Start, one comment from you and one doc fix; yours: 3 items.
+Results per practice: agent-readiness-results/1.md (163 practices: 15 pass, 8 partial, 3 fail, 83 n/a, 12 unknown, 6 finding, 36 not needed yet).
+
+## Since the last assessment
+
+Results 1 compared with 0, commit 803d9b5. Previous: commit 34c527e, 2026-11-28.
+
+Start:  none -> map
+Finish: Not ready -> Change and verify
+
+To pass (12):
+- F1 `clean_install_unattended`: partial -> pass. `scripts/import.sh` is documented, finishes with exit 0 in 581 s, and allows only the 6 known errors.
+- F2 `builds_from_fresh_copy`: partial -> pass. The Linux export is documented with its export-templates need; 37 s, exit 0.
+- F3 `tests_pass_on_default_branch`: partial -> pass. `scripts/test.sh` is named, exits 1 on a failed assert or an empty run, 5 s.
+- F5 `one_fast_check_command`: fail -> pass. `scripts/check.sh`, 4.2 s, tests plus a clean-tree check.
+- F6 `working_copy_clean_and_independent`: fail -> pass. After import, build and tests `git status` is empty; the 159 `.import`/`.tres` files are committed as Godot 4.4.1 writes them.
+- F8 `local_checks_match_pipeline`: fail -> pass. `ci.yml` runs the same two commands on every pull request and on push to main; three runs green.
+- S1 `entry_point_read_first`: fail -> pass. `AGENTS.md`, 51 lines, 888 references checked, 0 broken.
+- S2 `areas_follow_code`: fail -> pass. 10 areas in `AGENTS.md` and `docs/architecture.md` match the 10 derived from the code.
+- S3 `area_contract_per_area`: fail -> pass. 10 area docs with every section.
+- S4 `architecture_overview_matches_code`: fail -> pass. `docs/architecture.md`; names checked against the code.
+- S6 `domain_terms_defined_once`: fail -> pass. Ten sampled words defined, one meaning each.
+- `known_tool_failure_in_startup_rules`: fail -> pass. AGENTS.md "Known output" holds the import errors, the test exit code and the shared `user://` folder.
+
+Away from pass (4), none blocking:
+- `one_rule_same_everywhere`: n/a -> partial. The commands now repeat in README.md, AGENTS.md, the overview and the area docs, and agree; no check catches drift. Changed in 803d9b5 and 749807f (the docs and the README table were added in those commits).
+- `item_opens_with_what_and_why`: n/a -> partial. A person now merges agent-written pull requests (#1, #2); both bodies open with "Read these first" and name files before saying what changed and why.
+- `every_test_suite_blocks_in_ci`: n/a -> partial. The test scene runs in CI; `ci` is not a required check (main is unprotected).
+- `check_without_work_never_passes`: n/a -> partial. The test step fails when it reads nothing; a merge needs no verdict (main unprotected).
+
+New unknown (3):
+- S8 `docs_answer_questions_from_real_changes`: fail -> unknown. Check `fifteen`: the history has no change with a test (below 5); no fresh agent was started.
+- `done_after_recorded_real_run`: n/a -> unknown. Check `fix_proven_by_real_run`: the operations are now documented; the run records behind earlier fixes are in transcripts.
+- `instructed_commands_run_as_written`: n/a -> unknown. Check `no_private_workaround`: needs transcripts; the commands themselves all ran as written.
+
+Other moves (3):
+- S5 `decisions_recorded_with_reason_and_person`: fail -> partial. 4 entries with reasons exist; no person's comment is linked.
+- S7 `docs_claims_match_code`: fail -> partial. 21 of 22 checked claims are true; one is wrong (see S7).
+- `agent_can_run_tests_where_it_works`: fail -> partial. The host runs the tests with a clear result and the start steps are in AGENTS.md; no low-space threshold, no "not run" list.
+
+Practices new in the base or gone from it: none (the same 163 ids). The skill's version changed (e76e064 -> fdb0cf1); every row was judged again.
 
 ## Start: can an agent learn what it is about to change?
 
-Level: none
+Level: map
 
-Areas found in the code (confirm or correct this list first):
+Areas found in the code (confirm or correct this list first). The history has one upstream commit (2025-07-15, the copy; the upstream project nikitalita/DOGWALK has the same single commit) and the readiness work of 2026-11-28/29. Counts are non-merge commits in the 90 days before 803d9b5, all by the readiness work:
 
 | Area | Paths | Changed in 90 days | Doc today |
 |---|---|---|---|
-| Globals (autoloads: settings, saves, signals, input, game state) | `source/globals/` | 0 | none |
-| Characters (Chocomel, Pinda, their animation trees) | `source/entities/`, `assets/char/` | 0 | none |
-| Obstacles and interactables | `source/obstacles/` | 0 | none |
-| Levels and world | `source/levels/`, `source/ground/`, `source/lighting/`, `assets/lib/`, `assets/props/` | 0 | none |
-| Sequences and cinematics (gate, credits) | `source/sequences/`, `animations/` | 0 | none |
-| Audio and music | `source/audio/`, `music_state_gameplay.tscn` | 0 | none |
-| User interface and menus | `source/user_interface/` | 0 | none |
-| Effects and shaders | `source/fx/`, `source/shaders/` | 0 | none |
-| Utility (value slicer and helpers) | `source/utility/`, `tests/` | 0 | none |
-| Asset import pipeline (glTF import plugin, batch tools, indexes) | `addons/blender_studio_gltf_import/`, `tools/`, `asset_index.json`, `material_index.json` | 0 | none |
+| globals | `source/globals/`, `project.godot` | 0 | `docs/areas/globals.md` |
+| characters | `source/entities/`, `assets/char/` | 0 | `docs/areas/characters.md` |
+| obstacles | `source/obstacles/` | 0 | `docs/areas/obstacles.md` |
+| world | `source/levels/`, `source/ground/`, `source/lighting/`, `assets/lib/`, `assets/props/`, `assets/sets/` | 2 (`.import` and `.tres` files of props, shared with sequences) | `docs/areas/world.md` |
+| sequences | `source/sequences/`, `animations/` | 2 (same two commits, shared with world) | `docs/areas/sequences.md` |
+| audio | `source/audio/`, `music_state_gameplay.tscn` | 0 | `docs/areas/audio.md` |
+| ui | `source/user_interface/` | 0 | `docs/areas/ui.md` |
+| fx | `source/fx/`, `source/shaders/` | 0 | `docs/areas/fx.md` |
+| utility | `source/utility/`, `tests/` | 0 | `docs/areas/utility.md` |
+| import-pipeline | `addons/blender_studio_gltf_import/`, `tools/`, `asset_index.json`, `material_index.json` | 1 | `docs/areas/import-pipeline.md` |
 
-The vendored addons `addons/kenney_prototype_textures/` and `addons/lines_and_trails_3d/` are third-party copies, not areas. Counts: the only commit is from 2025-07-15, more than 90 days ago; the upstream mirror (nikitalita/DOGWALK) has the same single commit, and Blender Studio's own history is not on this host.
+The two vendored addons (`addons/kenney_prototype_textures/`, `addons/lines_and_trails_3d/`), `scripts/` and `.github/` are not areas. `assets/textures/` and `assets/testing/` are in no area doc; `assets/music/`, `assets/sfx/` and `assets/videos/` are named inside area docs only.
 
-Question test: fail. The repository has no contributor docs, so S8 fails by its first rule. With one commit there are also no changes to build questions from (fewer than 5).
-Log: none.
+Question test: ready in question-test/ as a rule, not run. The history has 0 changes that added or changed a test (4 non-merge commits since the copy: the plugin, two sets of `.import`/`.tres` files, the scripts and CI; 749807f adds `scripts/test.sh`, a runner for the existing test), below the 5 needed, so S8 is unknown. No fresh agent was started in this run.
+Typical miss: none, the test did not run.
+Log: question-test/ (in the scratch directory of the run: `README.md`, `changes.txt`)
 
-Decisions found, not yet confirmed by a person: none.
+Decisions found, not yet confirmed by a person:
+- Committed material and animation files win over glTF values: `docs/decisions.md`, written by the readiness agent's commit; the owner said it in chat on 2026-11-28 and PR #1 shows the plugin change.
+- Godot 4.4.1 is the engine version: `docs/decisions.md`, agent commit; `ci.yml` and `README.md` pin it.
+- This repository is the product; Blender Studio's project is a source to compare: `docs/decisions.md`, agent commit, suggested by the readiness report.
+- Designs go in `docs/designs/` and the repository owner approves them: `docs/decisions.md`, agent commit, suggested by the readiness report.
 
-### S1. Entry point: fail
-No `AGENTS.md`, `CONTRIBUTING.md` or `docs/`. `README.md` is 10 lines and gives no command.
+### S1. Entry point: pass
+`AGENTS.md`, 51 lines: what the game is, the commands (all run as written, see Finish), a path-to-area table, the same-change rule. `scripts/docs-check.py` over AGENTS.md, README.md and all docs: 888 references checked, 0 not resolving (logs/docs-check.log).
 
-### S2. Areas: fail
-No doc divides the code. The ten areas above are derived from `source/`, the autoloads in `project.godot` and the addons.
+### S2. Areas: pass
+The table in `AGENTS.md` and `docs/architecture.md` give 10 areas. I derived areas from `source/` folders, the `[autoload]` list, imports and `git log --name-only`, and got the same 10. The three areas with commits in 90 days have docs. Gaps: `assets/textures/` and `assets/testing/` are in no doc.
 
-### S3-S5. Area contracts, overview, decisions: fail
-None exist.
+### S3. Area contracts: pass
+10 docs of 63 to 83 lines. Each has a purpose line, Main files, Talks to, Must stay true, Easy to break, How to check a change, Decisions and Terms. `docs-check.py --claims`: 0 bullets without a source, 5 marked `(inferred)` (the owner reads these).
 
-### S6. Terms: fail
-The code's own words (Chocomel, Pinda, topple, wiggle, assignment, value slicer, context) are defined nowhere.
+### S4. Architecture overview: pass
+`docs/architecture.md` lists the areas with a diagram, where data lives, how the game is built and shipped, and terms. Paths resolve; the autoloads, the main scene uid, the shader globals, the four export presets and the CI triggers match the code.
 
-### S7. Docs are current: fail
-`README.md` holds two claims (a Godot project; glTF assets, `.blend` files not included). Both are true, but there are fewer than ten claims and no rule that docs change with the code.
+### S5. Decisions: partial
+4 entries with a reason, each naming "the repository owner (migh000)" as decider, written in agent commit 803d9b5. Two sampled entries match the code (`UPDATE_EXISTING_MATERIALS := false` in `gltf_scene_import_post.gd`; Godot 4.4.1 in `ci.yml` and `README.md`). Each entry says "Evidence: restated on this merge request", which is not true on the code host today: PR #2 has 0 comments and 0 reviews. No entry links a comment of a person, so `person_made_each_one` is not met. This is the one practice between `map` and `contracts`.
 
-### S8. Question test: fail
-No contributor docs.
+### S6. Terms: pass
+Ten sampled words (Chocomel, Pinda, Leash, Autoload, Topple, Wiggle, Item, Context, Slice, Assignment) each have one definition in `docs/architecture.md` or an area doc.
+
+### S7. Docs are current: partial
+22 claims checked against the code or by running (autoload list and order, main scene uid, shader globals, save and settings paths, the four presets, collision layers 8 and 1, the `or` check in `value_slicer.gd`, the 1450 and 6 import errors, import 10-15 min and under 1 min warm (36 s), check 5 s, export about 1 min (37 s), CI triggers, the `ValueSlicer`, `PivotGrid`, `LightArea` and audio bus claims). One is wrong: `AGENTS.md` ("Everything runs without a window") and `README.md` ("All commands run without a window") while the "Start the game" row, `godot --path .`, exits 1 on a host with no display ("X11 Display is not available", logs/start-doc-a.log). Same-change rule: recorded in `AGENTS.md`. No check enforces it: `docs-check.py` is not in CI.
+
+### S8. Question test: unknown
+See the question test line above.
 
 ## Finish: can an agent prove its change is right?
 
-Level: Not ready
+Level: Change and verify
 
 | Item | Status | Evidence |
 |---|---|---|
-| F1 Clean install | partial | `godot --headless --import --path .`, 898 s, exit 0 with 1845 ERROR lines (texture PNGs referenced but missing, scenes that fail to instantiate, import-script errors). Neither the command nor Godot 4.4.1 is documented. logs/import-a.log |
-| F2 Build | partial | `godot --headless --path . --export-release Linux <out>`, 42 s after import, exit 0, a 1.4 GB `.pck`. Needs the 1.2 GB export templates, not documented. Preset export paths point outside the repository (`../../../shared/...`). logs/export-a.log |
-| F3 Tests run | partial | `godot --headless --path . --quit-after 120 res://tests/unit_tests_value_slicer.tscn`, 5 s, 25/25 asserts. Not named anywhere. Exit code is 0 even when an assert fails; only the printed lines tell. Covers `source/utility/value_slicer.gd` only. logs/test-a-1.log |
-| F4 Tests are stable | pass | Same 25/25 on the second run and on 20 more runs. logs/test-a-2.log |
-| F5 Fast check | fail | No command, no task runner, no linter (`gdlint`/`gdformat` not set up: a finding). |
-| F6 Clean worktree | fail | After import: 159 tracked files modified, +252,987 lines (`*.import`, `*.tres`). `.godot/` is ignored and stays per worktree. |
-| F7 Worktrees do not interfere | pass | Import in a second worktree while the first ran the tests 20 times: all green, both imports identical. Shared: Godot's `user://` folder (save games, `settings.cfg`, logs) is one per OS user, so two copies of the running game share saves. The tests do not touch it. logs/f7.log |
-| F8 Local matches CI | fail | No CI. Read on the code host: Actions enabled, `main` not protected, no rulesets. |
-| F9 App starts isolated | partial | `godot --headless --path . --quit-after 600` reaches `MAIN_MENU` in 30 s, 0 errors. Not documented. A window game: no port. logs/start-a.log |
-| F10 Visual check | fail | No way to capture a frame: the headless renderer draws nothing, and nothing in the repository takes a screenshot. |
+| F1 Clean install | pass | `scripts/import.sh`, 581 s cold at load 5 to 12 (744 s in the second worktree at load 11), exit 0, 1450 errors then 6 known ones as documented; warm re-run 36 s with `CI` unset. The cold runs had `CI=1` in my shell; Godot reads no such variable. logs/import-a.log, import-b.log, import-warm.log |
+| F2 Build | pass | `godot --headless --path . --export-release Linux <out>`, 37 s, exit 0, 1.4 GB `.pck`; needs the 1.2 GB export templates (documented). 19 "Failed loading resource" lines for textures missing from the tree, exit stays 0. The pipeline builds nothing. logs/export-a.log |
+| F3 Tests run | pass | `scripts/test.sh`, 3 of 3 groups, 5 s. With a failing assert it exits 1 (raw Godot exits 0); with `GODOT=/bin/true` (no tests read) it exits 1. logs/test-a-1.log, neg-assert.log, neg2/ |
+| F4 Tests are stable | pass | Second run and 13 later runs, alone and in two worktrees: same result. logs/test-a-2.log, f7-* |
+| F5 Fast check | pass | `scripts/check.sh`, 4.2 s after the import. No linter exists (a finding). logs/check-a-1.log |
+| F6 Clean worktree | pass | `git status --short` empty after import, export, tests and check. `.godot/` is ignored. The presets' export paths (`../../../shared/...`) lie outside the checkout; `<out>` avoids them. |
+| F7 Worktrees do not interfere | pass | Worktree b imported from scratch after a had built (744 s, same errors); `scripts/check.sh` in a and b at the same time, 5 rounds, 10 of 10 ok, both trees clean. Shared: Godot's `user://` folder (saves, settings.cfg, logs), one per OS user; the test scene does not touch it. logs/f7-*, import-b.log |
+| F8 Local matches CI | pass | `ci.yml` runs `scripts/import.sh` and `scripts/check.sh`, the documented commands, with Godot 4.4.1-stable checked by sha512; runs 46199765138, 46205929352 and 46207024861 (head 803d9b5) success. Read on the code host: main not protected, no rulesets. |
+| F9 App starts isolated | partial | A window game with no port. The documented `godot --path .` exits 1 with no display (logs/start-doc-a.log). `godot --headless --path . --quit-after 600` reaches `GAME STATE: MAIN_MENU` in 20 s (logs/start-a.log) but is not documented. |
+| F10 Visual check | fail | No capture mechanism in the repository; the headless renderer draws nothing and the host has no display server. |
 | F11 Services | n/a | No service. |
 | F12 End-to-end tests | fail | The game has a window and no end-to-end test. |
 
-Commands (found, none documented): install `godot --headless --import --path .`, fast check none, full tests `godot --headless --path . --quit-after 120 res://tests/unit_tests_value_slicer.tscn`, start app `godot --path .`, build `godot --headless --path . --export-release Linux <out>`, services none.
+Commands: install `scripts/import.sh`, fast check `scripts/check.sh`, full tests `scripts/test.sh`, start app `godot --path .` (windowed, no port), services none, build `godot --headless --path . --export-release Linux <out>`.
 
-Already red on the default branch: nothing fails, but the import prints 1845 errors and exits 0. Log: logs/import-a.log
+Already red on the default branch: nothing fails. The first import prints 1450 errors and the export prints 19 missing-resource errors, both with exit 0 (documented for the import).
+
+Steps that ran in a throwaway copy: none. The failing-assert and no-tests checks ran in the second worktree, which I restored (`git status` empty).
+
+### F9. App starts isolated: partial
+`AGENTS.md` and `README.md` give `godot --path .` and say everything runs without a window. On a host with no display it fails; the headless start works but is not named.
 
 ## Support (no level)
 
-- C1 Secrets: none needed to import, build, test or run. Signing exports for macOS, iOS or Windows would need certificates; none are in the tree.
-- C2 Agent rules: none. The import writes no agent text.
-- C3 Dangerous paths: `project.godot`, `export_presets.cfg`, `addons/blender_studio_gltf_import/` and `tools/` (they rewrite every asset on import), `asset_index.json`, `material_index.json`, `source/globals/save_manager.gd` (save file format), every `*.import` and `*.uid` file.
-- C4 Source of truth: Blender Studio's own project, not on this host. The `.blend` files are not included, so every `.gltf` is generated: a hand edit is lost at the next export. The two vendored addons have their own upstreams.
-- C5 Designs and approval: no designs folder and no named decider.
-- C6 CI size and honest statuses: no CI, so no suites or times from real runs. Not a monorepo. No test is marked `repo_wide` yet, so the factory's job `repo-wide-merge` would pass on every merge request and run nothing; marking a whole-repository test (for example "every scene loads") would run it on each merge request as merged into its target.
+- C1 Secrets: none needed to import, build, test or run; `ci.yml` holds no secret and `permissions: contents: read`. Export signing for macOS, iOS and Windows would need certificates; none in the tree and the docs do not say so.
+- C2 Agent rules: one file, `AGENTS.md` (51 lines). No `.kiro`, `.cursor`, `CLAUDE.md`. The import writes no agent text.
+- C3 Dangerous paths: `AGENTS.md` lists the third-party addons and the generated `.gltf`, `.bin`, `.import` files. Not listed: `project.godot`, `export_presets.cfg`, `asset_index.json`, `material_index.json`, `source/globals/save_manager.gd` (save format), the committed `.tres` materials, `*.uid` files.
+- C4 Source of truth: `docs/decisions.md` says this repository is the product and committed `.tres` files win over glTF values; the `.blend` sources are not in the tree. Both entries wait for you (S5).
+- C5 Designs and approval: `docs/designs/README.md` names the place and the decider (you); no design exists yet.
+- C6 CI size and honest statuses: one job `check`, 2 min with a warm import cache (run 46207024861), 8 to 9 min cold (runs 46205929352, 46199765138); runs on every pull request and on push to main. No job skips its own work, so `large-ci.md` is not needed. Not a monorepo. No test is marked `repo_wide` (there are no Python tests), so the factory's job `repo-wide-merge` would pass on every merge request and run nothing; marking a whole-repository test (for example "every scene loads") would run it on each merge request as merged into its target.
 
 ## Other practices (no level, they stop nothing)
 
-101 judged: 1 pass, 0 partial, 3 fail, 88 n/a, 9 unknown. Themes left out: none. Factory practices: not needed yet: no factory's files in the tree.
+101 judged: 2 pass, 5 partial, 1 fail, 82 n/a, 11 unknown. Themes left out: none. Factory practices: not needed yet: no factory's files in the tree (36).
 
-Needs the code host or the host (9, unknown without it): `agent_removes_only_what_it_made`, `access_confirmed_before_start_and_push`, `long_job_outlives_its_session`, `own_working_copy_per_worker`, `verdict_from_reviewer_who_did_not_write`, `statement_names_commit_it_read`, `worker_agent_pinned_and_scoped`, `full_text_shown_before_filing`, `write_reported_after_read_back`. All need agent run records, which do not exist yet.
+Needs the code host or the host (11, unknown without it): `agent_removes_only_what_it_made`, `access_confirmed_before_start_and_push`, `done_after_recorded_real_run`, `long_job_outlives_its_session`, `own_working_copy_per_worker`, `verdict_from_reviewer_who_did_not_write`, `statement_names_commit_it_read`, `worker_agent_pinned_and_scoped`, `full_text_shown_before_filing`, `write_reported_after_read_back`, `instructed_commands_run_as_written`. All need agent run records or transcripts, which are not in the tree.
 
 ### Agent environment
-- `agent_can_run_tests_where_it_works`: fail. The test exit code hides a failure; no space threshold for a 2.8 GB tree plus import.
-- `known_tool_failure_in_startup_rules`: fail. No rules file holds the known failures (import errors with exit 0, dirty `.import` files, test exit code).
+- `agent_can_run_tests_where_it_works`: partial. Tests run with a clear result and the steps are in AGENTS.md; no written low-space threshold (the tree is about 1.5 GB, an export adds 1.4 GB), no rule that a change lists what was not run.
+- `agent_removes_only_what_it_made`, `access_confirmed_before_start_and_push`: unknown, host and transcripts.
+
+### Branches, steps and docs
+- `one_rule_same_everywhere`: partial. No check catches drift between README.md, AGENTS.md and the docs; agents' saved memory is not readable.
+- `item_opens_with_what_and_why`: partial. The two pull request bodies start with "Read these first".
+- `done_after_recorded_real_run`: unknown. Check `fix_proven_by_real_run` needs run records.
+
+### Checks and CI
+- `every_test_suite_blocks_in_ci`: partial. `ci` is not a required check.
+- `check_without_work_never_passes`: partial. `scripts/import.sh` alone passes with a Godot that does nothing; `check.sh` after it does not. A merge needs no verdict.
 
 ### Release, versions and deploy
 - `release_artifact_built_in_ci`: fail. Four export presets, no job builds them.
 
+### Where agents work
+- `instructed_commands_run_as_written`: unknown. Every command ran as written; Check `no_private_workaround` needs transcripts.
+- `long_job_outlives_its_session`, `own_working_copy_per_worker`, `verdict_from_reviewer_who_did_not_write`, `statement_names_commit_it_read`, `worker_agent_pinned_and_scoped`, `full_text_shown_before_filing`, `write_reported_after_read_back`: unknown, transcripts and host.
+- `known_tool_failure_in_startup_rules`: pass.
+
+### Checks and CI, passes
+- `tests_same_at_any_hour_and_host`: pass. No clock, OS, random or port use in the tests; 13 runs the same.
+
 ## T1 automerge outlook
 
-unknown. This fork and its upstream mirror have 0 closed issues and one commit. Fewer than 10 issues, so there is nothing to sample.
-
-Over-caution risk: unknown, for the same reason. Tier test size: no issues to freeze. Docs history: there are no docs.
-
-What it means for you: automerge is set per tier. T2, T3 and T4 never merge alone, whatever the test says. Until T1 automerge is on, each T1 merge request waits for one approval from you. With no history the tier test cannot run, so T1 automerge can come on only after 20 T1 merge requests in a row that you approved unchanged.
+Not assessed: the tree holds no factory's files and nobody asked for the assessment for a factory. For reference, this fork and its upstream have 1 upstream commit and 0 closed issues, so the outlook would be unknown (fewer than 10 issues).
 
 ## Questions for you
 
-1. Is the area list right? Tried: derived from `source/`, autoloads and addons. Recommend: the ten areas above. Affects: S2-S4.
-2. Turn Issues on for migh000/DOGWALK? Tried: the repository has issues disabled. Recommend: yes; the factory takes its work from issues. Affects: the factory.
-3. Which Godot version is the truth: 4.4.1? Tried: `project.godot` says only "4.4"; 4.4.1 imports, tests and exports. Recommend: pin 4.4.1 in the docs and in CI. Affects: F1, F8.
-4. Should the 159 `.import`/`.tres` files the import rewrites be committed as the importer writes them? Tried: a fresh import changes them every time. Recommend: one commit with the files as Godot 4.4.1 writes them, so later imports leave the tree clean. Affects: F6.
-5. Where do designs go and who approves them? Recommend: `docs/designs/`, approved by you (migh000). Affects: C5, T3/T4.
-6. Which upstream wins when this fork and Blender Studio disagree? Recommend: this fork is the product from now on; Blender Studio is only a source to compare. Affects: C4.
-7. Where should this report live? It is written to `/local/home/mishenin/kirocrew-factory/workspace/dogwalk-readiness/`; Remediate commits it as `docs/agent-readiness.md` in the docs merge request.
+1. Please restate the four decisions in `docs/decisions.md` in one comment on [PR #2](https://github.com/migh000/DOGWALK/pull/2) (for example "yes to the four decisions"). Tried: PR #2 has 0 comments. Recommend: do it; then each entry links your comment and S5 passes. Affects: S5, `contracts`, C4, C5.
+2. Is the area list right? Tried: derived from `source/`, autoloads, imports and history; it matches the 10 in the docs. Recommend: yes; add `assets/textures/` and `assets/testing/` to an area (import-pipeline for `assets/testing/`). Affects: S2.
+3. Should `main` require the `ci` check? Tried: main is not protected, no rulesets. Recommend: a ruleset that requires `check` and refuses direct pushes. Affects: `every_test_suite_blocks_in_ci`, `check_without_work_never_passes`, `default_branch_refuses_direct_pushes`.
+4. Are the textures missing from the tree (`assets/lib/trees/pine_trees/textures/`, `snow_gen_albedo-01.png`, 19 load errors in the export) meant to be missing? Tried: they are absent in this repository and in the upstream copy. Recommend: say whether to add them or remove the references. Affects: F2 (a note), the game's look.
 
 ## Answers from you
 
@@ -136,32 +197,27 @@ What it means for you: automerge is set per tier. T2, T3 and T4 never merge alon
 
 ## Plan
 
-Finish, owner agent, one pull request. Done when F1-F8 pass from a fresh worktree:
-- Commit the 159 re-imported files as Godot 4.4.1 writes them (after question 4), so the import leaves the tree clean (F6).
-- Add `scripts/` with `import.sh`, `test.sh` (fails when an assert fails or the "matches" count is not 25) and `check.sh` (lint with `gdlint` plus the tests) as the one fast check (F3, F5).
-- Add `.github/workflows/ci.yml`: Godot 4.4.1 headless, import with a cache of `.godot/`, `check.sh`, on every pull request (F8).
-- Write the commands and the Godot version in `AGENTS.md`'s commands block (F1, F2).
+Finish, owner agent: nothing blocks. F1-F8 pass from a fresh worktree.
 
-Start, owner agent, one pull request after you answer the area and decision questions. Done when the question test reaches 85%; with one commit of history, the test must wait for 15 merged changes, so Start reaches `contracts` at most:
-- 10 area docs from the template in docs.md, each claim marked
-- architecture overview built from the areas (autoloads, scenes, import pipeline, export)
-- confirmed decisions with their links
-- the entry point `AGENTS.md` last
-- you read only the claims marked "inferred"
+Start, owner agent, one small pull request. Done when S5 and S7 pass, which makes `contracts` and, with S8, `verified` reachable:
+- Fix the wrong claim: say `godot --headless --path . --quit-after 600` starts the game without a window and that `godot --path .` needs a display (AGENTS.md, README.md) (S7).
+- After you answer question 1, link each decision to your comment (S5).
+- Run the question test when the history has 5 merged changes that added or changed a test (15 for the full test); until then S8 stays unknown and Start cannot reach `verified`.
 
 Yours:
-- Turn Issues on in the repository's settings (question 2).
-- Answer questions 1, 3, 4, 5 and 6.
-- Protect `main` once CI exists (a ruleset with the CI job required).
+- Question 1: one comment on PR #2.
+- Question 3: protect `main` with the `check` job required.
+- Read the 5 claims marked `(inferred)` (`docs/areas/audio.md:32`, `characters.md:53`, `fx.md:41`, `sequences.md:68`, `world.md:51`).
 
-Factory, if you set it up: T1 automerge outlook unknown (above). Until T1 automerge is on, you approve every factory pull request once; T2-T4 always wait for that approval.
+Factory, if you set it up: T1 automerge outlook unknown (above). Until T1 automerge is on, you approve every factory merge request once; T2-T4 always wait for that approval.
 
 Optional, See it run:
-- F9: document `godot --path .` as the start command.
+- F9: document the headless start as the start command for agents.
 - F10: a script that renders one frame per level with `--write-movie` on a machine with a display or a virtual one.
 - F12: one scene test that loads the main menu and starts a level.
 
 Optional, other practices (none of them is needed for a level):
-- `known_tool_failure_in_startup_rules`: put the import's known errors, the dirty files and the test exit code in `AGENTS.md`.
-- `agent_can_run_tests_where_it_works`: state the disk needed (about 3 GB for the tree, 1.4 GB per export).
+- `one_rule_same_everywhere`: keep the command table in `AGENTS.md` only and link to it from README.md, or add `scripts/docs-check.py`-style check to CI.
 - `release_artifact_built_in_ci`: a workflow on `main` that exports the Linux preset to a path inside the job.
+- `agent_can_run_tests_where_it_works`: state the disk needed (about 1.5 GB for the tree, more for the `.godot/` import cache, 1.4 GB per export) and ask each change to list what it did not run.
+- `item_opens_with_what_and_why`: open each pull request body with what the change is and why, then the questions.
