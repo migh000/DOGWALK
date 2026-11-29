@@ -1,0 +1,38 @@
+# Decisions
+
+Decisions a person made about this repository. Entries are append-only: a
+change of mind is a new entry with a `Supersedes:` line. An entry outranks a
+review finding or a failing test that collides with it; code that does not
+match an entry is a bug.
+
+## Committed material and animation files win over glTF values
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-28
+
+- Why: an import copied the glTF material values over 16 committed `.tres` materials and changed how the game looks; the committed files are what the shipped game uses.
+- Evidence: restated on this merge request
+
+## Godot 4.4.1 is the engine version
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-29
+
+- Why: `project.godot` names only "4.4"; 4.4.1 imports, tests and exports the project, and the CI and the committed `.import` files are made with it.
+- Evidence: restated on this merge request
+
+## This repository is the product; Blender Studio's project is a source to compare
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-29
+
+- Why: the upstream project is not on this code host and its `.blend` sources are not included, so changes land here.
+- Evidence: restated on this merge request
+
+## Designs go in docs/designs/ and the repository owner approves them
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-29
+
+- Why: the repository had no place for designs and no named decider.
+- Evidence: restated on this merge request
