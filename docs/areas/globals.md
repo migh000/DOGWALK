@@ -21,7 +21,7 @@ The autoload singletons that hold shared game state: input, settings, saves, the
 - Uses: [ui](ui.md), through `res://source/user_interface/menus/menu_theme.tres` (loaded by `Settings`) and `res://source/user_interface/transition_screen.tscn` and `res://source/user_interface/launch_logos.tscn` (`source/globals/settings.gd`, `source/globals/save_manager.gd`, `source/globals/launch.gd`)
 - Uses: [audio](audio.md), through `AudioManager.BUS` indexes when it sets bus volumes and effects (`source/globals/settings.gd`, `master_volume_apply`)
 - Uses: [characters](characters.md), through `Context.pinda`, `Context.chocomel`: `SaveManager` moves Pinda and resets its state after a load (`source/globals/save_manager.gd`, `fade_back`)
-- Uses: [sequences](sequences.md), through `Context.sequence_gate.skip_gate_challenge()` and the `Ending` class that `GameStatus.trigger_ending` adds to the level (`source/globals/game_status.gd`)
+- Uses: [sequences](sequences.md), through `Context.sequence_gate.skip_gate_challenge` and the `Ending` class that `GameStatus.trigger_ending` adds to the level (`source/globals/game_status.gd`)
 - Used by: [characters](characters.md), through `Context`, `Constants`, `InputController.movement_vector`, `GameStatus` and `SignalBus` (`git grep -l "InputController.movement_vector" source` lists `chocomel.gd`, `pinda.gd`)
 - Used by: [obstacles](obstacles.md), through `SignalBus.pinda_tripping_hazard`, `ToppleManager.toppled_entities`, `WiggleManager.wiggle_entities` (`source/obstacles/reeds.gd`, `source/obstacles/topple_entity_class.gd`, `source/obstacles/bushes.gd`)
 - Used by: [ui](ui.md), through `SaveManager.save_game`, `load_game_fade`, `save_exists`, `Settings.settings_defaults`, `InputController.input_mode_changed` (`source/user_interface/menus/pause.gd`, `source/user_interface/menus/main_menu.gd`, `source/user_interface/menus/settings_menu.gd`)
@@ -31,7 +31,7 @@ The autoload singletons that hold shared game state: input, settings, saves, the
 ## Must stay true
 
 - The autoload names and paths in `project.godot` match the script names; other code calls them as bare names such as `Context.pinda` (`project.godot`, `[autoload]`).
-- Nodes in the group `Persist` have `save_state()`; `SaveManager.save_game` skips ones without it, and `load_game` calls `load_state(node_data)` when present (`source/globals/save_manager.gd`). `GameStatus`, the player and Pinda are in the group (`source/globals/game_status.gd`, `_ready`; `source/entities/player.gd`; `source/entities/player_entities/pinda.tscn`).
+- Nodes in the group `Persist` have a `save_state` function; `SaveManager.save_game` skips ones without it, and `load_game` calls `load_state(node_data)` when present (`source/globals/save_manager.gd`). `GameStatus`, the player and Pinda are in the group (`source/globals/game_status.gd`, `_ready`; `source/entities/player.gd`; `source/entities/player_entities/pinda.tscn`).
 - Each save line is JSON with a `node` path; `load_game` resolves it with `get_node`, so a saved node keeps its path (`source/globals/save_manager.gd`, `load_game`).
 - Saving is allowed only in `GAMEPLAY`, outside a gate sequence and outside Pinda's `INTERACTION` state (`source/globals/save_manager.gd`, `can_save`).
 - Every setting listed in `settings_dict` and `settings_defaults` has both an `<name>_apply` and an `<name>_store` function, because `apply` and `store` call them by name (`source/globals/settings.gd`, `apply`, `store`).

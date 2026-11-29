@@ -44,7 +44,7 @@ Chocomel the dog (the player's character) and Pinda the kid (an autonomous chara
 - A character state changes only when its queued animation state starts playing. `queue_next_character_state` ignores a second queue request, and `force_next_character_state` sets the state at once (`source/entities/player_entities/chocomel.gd`, `set_animation_tree_travel`, `queue_next_character_state`).
 - Pinda and Chocomel use the same queue pattern, with different state machine paths: Chocomel reads `parameters/animation states/playback`, Pinda reads `parameters/AnimationStates/playback` (`source/entities/player_entities/pinda.gd`, `set_animation_tree_travel`).
 - The state names in the `animation_state_names` dictionaries match the node names inside the `.tres` state machines, since `tree_playback.travel` takes the name (`source/entities/player_entities/chocomel.gd`, `animation_state_names`; `source/entities/player_entities/chocomel_animation_tree/chocomel_animtree_states.tres`).
-- `Player.save_state` stores only Pinda's position, and `load_state` puts both characters at that position and calls `leash.reset()` (`source/entities/player.gd`, `load_state`).
+- `Player.save_state` stores only Pinda's position, and `load_state` puts both characters at that position and calls `leash.reset` (`source/entities/player.gd`, `load_state`).
 - Terrain is read from the collider's groups `TerrainIce` and `TerrainSnow` below the character (`source/entities/player_entities/terrain_detector.gd`, `_process`).
 - Tuning values live as exports on `Player`, not as constants in the character scripts (`source/entities/player.gd`).
 

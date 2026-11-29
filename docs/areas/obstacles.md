@@ -29,7 +29,7 @@ Scripts for the solid, trippable and reactive objects in a level: trees, rocks, 
 ## Must stay true
 
 - Each script sets its collision layers and masks in `_ready` through `init_collision_layers`, so the values in the script win over the scene's values (`source/obstacles/collision_entity_class.gd`).
-- A subclass of `ToppleEntity` or `CollisionEntity` that overrides `_ready` calls `super._ready()`, otherwise `collision_shapes` stays empty (`source/obstacles/grass.gd`, `source/obstacles/bushes.gd`).
+- A subclass of `ToppleEntity` or `CollisionEntity` that overrides `_ready` calls `super._ready`, otherwise `collision_shapes` stays empty (`source/obstacles/grass.gd`, `source/obstacles/bushes.gd`).
 - Layer 7 (Walls) is for blockers (trees, walls, generic obstacles), layer 5 (Terrain) for rocks, snow and topplable things, layer 6 (Obstacles) for bushes (`project.godot` `3d_physics/layer_5` to `layer_7`, `source/obstacles/trees.gd`, `source/obstacles/rocks.gd`, `source/obstacles/bushes.gd`).
 - A script that a character should treat as physical declares `is_physical_object`; characters test `"is_physical_object" in node` (`source/entities/player_entities/pinda.gd`).
 - An entity that is animating is a key in `ToppleManager.toppled_entities` or `WiggleManager.wiggle_entities`, and is erased when the animation ends (`source/obstacles/topple_entity_class.gd` `procedural_topple_anim`, `source/obstacles/bushes.gd` `end_wiggle`).

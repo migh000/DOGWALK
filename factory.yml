@@ -1,0 +1,188 @@
+# factory.yml: the factory's rules for migh000/DOGWALK (see .kcfactory/schema.md).
+# Read from the default branch. A gate path: a change needs a person's approval.
+
+version: 1
+
+forge:
+  kind: github
+  url: https://github.com
+  project: migh000/DOGWALK
+  merge_method: merge
+
+default_branch: main
+
+humans: [migh000]
+
+# Logins as the gateway's Verify read them (2026-11-29), checked with GET users/<login>.
+crew: ["migh000-ee-crew-lyra[bot]"]
+triager: ["migh000-ee-dogwalk-triager[bot]"]
+merger: ["migh000-ee-dogwalk-merger[bot]"]
+
+checks:
+  check: {job: check, workflow: .github/workflows/ci.yml}
+
+# Generic tier texts: this repository has no closed issues to take examples from yet.
+# Tune them as issues close; add examples then (configure.md, "A young repository").
+tiers:
+  T1:
+    title: Fix
+    label: "tier::1"
+    checks: [check, factory-docs, ai-review]
+    automerge: false               # until 20 T1 pull requests in a row a person approved unchanged (configure.md)
+    triage: |
+      The code contradicts DOCUMENTED behaviour, and the fix brings it back. Documented means a
+      line in an area doc, the user docs, a test, or docs/decisions.md; the triage
+      comment quotes that line (Spec: `file:line` "quote"). No line to quote: not T1 (a fix
+      the issue states is then T2). The line must name the thing the issue
+      uses and say what it does; these look like specs and are not: a command's one-line
+      description when the command fails to start, build or resolve, an import or a command
+      inside an example, a generic sentence about a feature. A documented form written with
+      harmless differences (spaces, order) is the same form, and a line with no stated limit
+      covers every context.
+      Stale docs: read the commit that last changed the contradicting code. When it changed
+      this behaviour on purpose (its message or diff says so), it is not T1: the docs may be
+      stale, so a person decides which side is right (T3). A fix, refactor or unrelated feature
+      that broke the line by accident is a regression: T1. This check never makes a report
+      with no spec line T1.
+      Behaviour that comes from a dependency (the product's own code is unchanged, a dependency
+      or the runtime it needs changed) is not T1 either: a person picks pin, work around, or
+      change the docs (T3).
+    examples: []
+  T2:
+    title: Addition
+    label: "tier::2"
+    checks: [check, factory-docs, ai-review]
+    automerge: false               # the merger merges once a person approved
+    triage: |
+      A small new option, value or field in an existing area; everything else works as
+      before. Also a fix with no doc line to quote, when nothing is left to decide: a text the
+      product shows that is untrue, unclear or shown at the wrong time, or a bug whose expected
+      result the issue states. Its merge request writes the behaviour into the area's doc, so
+      the next defect there is T1. Open choices that the operator can answer one by one in a
+      comment (one of the options the issue names, or one sentence), none changing what another
+      means, leave it T2, however many: the triage comment lists them as questions. Replacing a
+      documented behaviour, a rule, a gate or a dependency's behaviour that no person decided
+      is T3.
+    examples: []
+  T3:
+    title: Behaviour change
+    label: "tier::3"
+    checks: [check, factory-docs, ai-review]
+    automerge: false               # reaches the default branch only through a person
+    needs_start: contracts         # Start level the readiness report must reach for T3
+    design: short                  # every section of "The shape of a design" (schema.md), each short
+    triage: |
+      Needs a design: the issue leaves open what a default, a sort order, an output format,
+      a rule, a message a script could parse or a prompt should become, and its open choices
+      depend on each other, or a person has to weigh alternatives in a document before any
+      code. Choices answered one by one in a comment are T2. Replacing a documented behaviour, a
+      rule, a gate or a dependency's behaviour that no person decided is T3. How to build what the issue
+      states is the crew's choice, not a Decision.
+    examples: []
+  T4:
+    title: New concept
+    label: "tier::4"
+    checks: [check, factory-docs, ai-review]
+    automerge: false
+    needs_start: contracts
+    design: full                   # "The shape of a design" in full, with the new area and its doc
+    triage: |
+      Something the product did not have: a new row in the AGENTS.md area map, a new term in
+      the architecture overview, a new public API family. Needs a new area or a new term in the
+      overview: T4, even if small. The crew drafts the design only when a person asks.
+    examples: []
+  # T5, only for a repository whose factory rules live in it (the factory's own repository):
+  # a merge request that changes one of `paths` is T5 whatever its issue says. It needs
+  # factory-replay (add it under checks) and reviews with `lenses` instead of review.lenses.
+  # T5:
+  #   title: Factory
+  #   label: "tier::5"
+  #   effect: change
+  #   checks: [check, factory-docs, ai-review, factory-replay]
+  #   automerge: false
+  #   needs_start: contracts
+  #   design: short
+  #   paths: [factory.yml, "factory/**", "merger/**", "review/**", ".factory/**"]
+  #   lenses: [correctness, security, tests_spec, first_principles, factory_consistency]
+  #   triage: |
+  #     Changes how the factory itself works: a file under T5's paths. Set by what the issue
+  #     asks to change, whatever its size.
+
+triage:
+  when_unsure: higher              # higher | ask
+  borderline:
+    - case: "A bug whose fix needs a new setting"
+      tier: T2
+      why: "the fix adds an option users did not have"
+    - case: "A sentence on one screen is untrue, the issue says what it should say, and the UI doc does not state it"
+      tier: T2
+      why: "a wrong text with nothing left to decide; the merge request writes the right text into the UI doc"
+    - case: "The same screen, but the issue asks whether the sentence should go or turn into a warning"
+      tier: T2
+      why: "one open choice the operator answers in a comment: the triage comment asks it, the merge request writes the answer into the UI doc"
+    - case: "The same screen, but the issue asks to replace the sentence with a setup guide whose steps, order and wording are all open"
+      tier: T3
+      why: "the choices depend on each other: a person weighs them in a design"
+    - case: "The host doc says players can change their name during a game; the code that locks names once the game starts last changed in a commit titled \"lock player names after start, renames confused scoring\", and the doc was not updated"
+      tier: T3
+      why: "that commit changed this behaviour on purpose, so the docs may be the stale side: Decision names the commit and asks which is right"
+    - case: "The same doc line; the code that locks names last changed in a commit titled \"refactor player store\" that does not mention names"
+      tier: T1
+      why: "a refactor that broke a documented behaviour by accident is a regression, whatever the dates"
+    - case: "The server command fails to start with a module that does not resolve; the only line is the command's description \"starts the game server\""
+      tier: T3
+      why: "a command's one-line description says nothing about starting or resolving; it is packaging or a dependency, so a person weighs pin, work around or change the docs (the dependency case)"
+    - case: "The same command starts, but ignores `--port`, which its docs line says sets the port"
+      tier: T1
+      why: "the line names the flag and says what it does, and the report contradicts it"
+    - case: "A setup snippet in the docs imports a helper, and the import fails"
+      tier: T3
+      why: "an import inside an example shows a use, it states no behaviour; the failure is packaging or a dependency (the dependency case)"
+    - case: "The doc shows a question written as `Q: text` and `Q:  text` with two spaces fails"
+      tier: T1
+      why: "a harmless difference in spacing is the same documented form"
+    - case: "The doc says the timer shows the seconds left, with no limit, and it shows nothing on the big screen"
+      tier: T1
+      why: "a line that states no limit covers every screen the product has"
+    - case: "The import doc says CSV files may use semicolons; after the CSV parser dependency's minor update they fail, and the game's own import code is unchanged"
+      tier: T3
+      why: "the contradiction comes from a dependency, not the product's code: Decision asks whether to pin it, work around it, or change the doc"
+
+overview: docs/architecture.md
+areas:
+  - {name: globals, paths: ["source/globals/**", "project.godot"], doc: docs/areas/globals.md}
+  - {name: characters, paths: ["source/entities/**", "assets/char/**"], doc: docs/areas/characters.md}
+  - {name: obstacles, paths: ["source/obstacles/**"], doc: docs/areas/obstacles.md}
+  - {name: world, paths: ["source/levels/**", "source/ground/**", "source/lighting/**", "assets/lib/**", "assets/props/**", "assets/sets/**"], doc: docs/areas/world.md}
+  - {name: sequences, paths: ["source/sequences/**", "animations/**"], doc: docs/areas/sequences.md}
+  - {name: audio, paths: ["source/audio/**", "music_state_gameplay.tscn"], doc: docs/areas/audio.md}
+  - {name: ui, paths: ["source/user_interface/**"], doc: docs/areas/ui.md}
+  - {name: fx, paths: ["source/fx/**", "source/shaders/**"], doc: docs/areas/fx.md}
+  - {name: utility, paths: ["source/utility/**", "tests/**"], doc: docs/areas/utility.md}
+  - {name: import-pipeline, paths: ["addons/blender_studio_gltf_import/**", "tools/**", "asset_index.json", "material_index.json"], doc: docs/areas/import-pipeline.md}
+
+designs:
+  dir: docs/designs
+  branches: "feature/*"
+
+review:
+  models: [claude-opus-5.5, gpt-5.6-sol]
+  max_rounds: 2
+
+gate_paths:
+  - factory.yml
+  - ".kcfactory/**"
+  - ".github/**"
+  - AGENTS.md
+  - "docs/designs/**"
+  - docs/decisions.md
+  - project.godot
+  - export_presets.cfg
+  - "addons/blender_studio_gltf_import/**"
+  - "tools/**"
+  - asset_index.json
+  - material_index.json
+  - "scripts/**"
+
+scope:
+  mode: full

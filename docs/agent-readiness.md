@@ -10,11 +10,10 @@ The machine was busy during the timed runs: load average 5 at the first import, 
 
 ## Summary
 
-Start (docs):    map. An agent finds `AGENTS.md`, 10 area docs and an overview, and every link and path resolves. `contracts` is one practice away: the four decisions in `docs/decisions.md` are written by an agent and no person has restated them on the code host yet (S5).
+Start (docs):    contracts (results file 1 said map; S5 rechecked in the factory's setup pull request, below). An agent finds `AGENTS.md`, 10 area docs, an overview and four decisions a person confirmed, and every link and path resolves.
 Finish (checks): Change and verify. Install, build, tests, fast check, clean worktrees, two worktrees at once and CI all pass from a fresh worktree. See it run is not reached: the game has no way to capture a screen or an end-to-end test (F10, F12), and its start command needs a display (F9).
 
 Blocking an agent today:
-- S5: `docs/decisions.md` says "Evidence: restated on this merge request" for each of its 4 entries, but [PR #2](https://github.com/migh000/DOGWALK/pull/2) has no comment from a person. Until the owner restates them, Start stays at `map`.
 
 Questions for you: 4 (below). Plan: Finish, nothing blocking left; Start, one comment from you and one doc fix; yours: 3 items.
 Results per practice: agent-readiness-results/1.md (163 practices: 15 pass, 8 partial, 3 fail, 83 n/a, 12 unknown, 6 finding, 36 not needed yet).
@@ -60,7 +59,7 @@ Practices new in the base or gone from it: none (the same 163 ids). The skill's 
 
 ## Start: can an agent learn what it is about to change?
 
-Level: map
+Level: contracts (map in results file 1; S5 rechecked in the factory's setup pull request)
 
 Areas found in the code (confirm or correct this list first). The history has one upstream commit (2025-07-15, the copy; the upstream project nikitalita/DOGWALK has the same single commit) and the readiness work of 2026-11-28/29. Counts are non-merge commits in the 90 days before 803d9b5, all by the readiness work:
 
@@ -90,7 +89,7 @@ Decisions found, not yet confirmed by a person:
 - Designs go in `docs/designs/` and the repository owner approves them: `docs/decisions.md`, agent commit, suggested by the readiness report.
 
 ### S1. Entry point: pass
-`AGENTS.md`, 51 lines: what the game is, the commands (all run as written, see Finish), a path-to-area table, the same-change rule. `scripts/docs-check.py` over AGENTS.md, README.md and all docs: 888 references checked, 0 not resolving (logs/docs-check.log).
+`AGENTS.md`, 321 lines after the factory's section was added in its setup pull request (51 before), a few hundred lines at most: what the game is, the commands (all run as written, see Finish), a path-to-area table, the same-change rule. `scripts/docs-check.py` over AGENTS.md, README.md and all docs: 888 references checked, 0 not resolving (logs/docs-check.log).
 
 ### S2. Areas: pass
 The table in `AGENTS.md` and `docs/architecture.md` give 10 areas. I derived areas from `source/` folders, the `[autoload]` list, imports and `git log --name-only`, and got the same 10. The three areas with commits in 90 days have docs. Gaps: `assets/textures/` and `assets/testing/` are in no doc.
@@ -101,7 +100,9 @@ The table in `AGENTS.md` and `docs/architecture.md` give 10 areas. I derived are
 ### S4. Architecture overview: pass
 `docs/architecture.md` lists the areas with a diagram, where data lives, how the game is built and shipped, and terms. Paths resolve; the autoloads, the main scene uid, the shader globals, the four export presets and the CI triggers match the code.
 
-### S5. Decisions: partial
+### S5. Decisions: pass
+Rechecked in the factory's setup pull request, 2026-11-29: each of the 4 entries now links [the owner's comment on #2](https://github.com/migh000/DOGWALK/pull/2#issuecomment-7253696891), "yes to the four decisions in docs/decisions.md" (merged in #3). The results file 1 row below stays as it was judged:
+
 4 entries with a reason, each naming "the repository owner (migh000)" as decider, written in agent commit 803d9b5. Two sampled entries match the code (`UPDATE_EXISTING_MATERIALS := false` in `gltf_scene_import_post.gd`; Godot 4.4.1 in `ci.yml` and `README.md`). Each entry says "Evidence: restated on this merge request", which is not true on the code host today: PR #2 has 0 comments and 0 reviews. No entry links a comment of a person, so `person_made_each_one` is not met. This is the one practice between `map` and `contracts`.
 
 ### S6. Terms: pass
@@ -193,6 +194,7 @@ Not assessed: the tree holds no factory's files and nobody asked for the assessm
 
 ## Answers from you
 
+- Question 1 (restate the decisions): "yes to the four decisions in docs/decisions.md", [comment on #2](https://github.com/migh000/DOGWALK/pull/2#issuecomment-7253696891).
 (none yet)
 
 ## Plan
