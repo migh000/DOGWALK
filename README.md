@@ -13,7 +13,8 @@ More information, documentaiton and open source files are accessbile via studio.
 ## Build and check
 
 You need Godot 4.4.1 (the official build from godotengine.org). Point `GODOT`
-at it, or put it on `PATH` as `godot`. All commands run without a window.
+at it, or put it on `PATH` as `godot`. The import, the checks and the builds run without a window;
+`godot --path .` needs a display.
 
 | Step | Command | Time |
 |---|---|---|
