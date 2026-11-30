@@ -20,6 +20,9 @@ Docs checked: AGENTS.md, factory.yml `overview`, and every `areas[].doc`. Findin
   MISSING-DOC  an areas[].doc or the overview that does not exist
   PHANTOM-AREA an areas[].paths glob that matches no tracked file
   AREA-MAP     the AGENTS.md area table and factory.yml `areas` differ (never baselined)
+  COPIED-CASE  a `triage.borderline` case of factory.yml is one of the package's example file,
+               `factory.example.yml`, word for word: the triager reads it as a case of this
+               repository, and it is another product's (#549; never baselined)
 
 Paths in factory.yml `docs_allow` (and `--allow`) exist only after a build or a test run (a
 report folder, generated bindings): a PATH under one of them is not a finding. Use it for build
@@ -343,7 +346,37 @@ def run(root: str, config_text: str, baseline: list[str], allow: set[str] | None
                 map_findings.append("AREA-MAP AGENTS.md: no table mapping paths to area docs")
             else:
                 map_findings += area_map_diff(table, cfg.areas)
+    map_findings += copied_cases(config_text)
     return findings, map_findings
+
+
+EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "factory.example.yml")
+
+
+def _case_key(text: object) -> str:
+    return " ".join(str(text or "").split()).casefold()
+
+
+def copied_cases(config_text: str, example_path: str = EXAMPLE) -> list[str]:
+    """COPIED-CASE findings (#549): each `triage.borderline` case of *config_text* whose text is
+    a case of the package's example file, whitespace and letter case aside. No example file
+    next to this script (an older install): nothing to compare with, no finding."""
+    import yaml  # noqa: PLC0415 - fcore needs it already
+
+    try:
+        with open(example_path, encoding="utf-8") as fh:
+            example = yaml.safe_load(fh) or {}
+        mine = yaml.safe_load(config_text) or {}
+    except (OSError, yaml.YAMLError):
+        return []
+    def cases(doc):
+        triage = doc.get("triage") if isinstance(doc, dict) else None
+        rows = triage.get("borderline") if isinstance(triage, dict) else None
+        return [r.get("case") for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+    theirs = {_case_key(c) for c in cases(example) if c}
+    return [f"COPIED-CASE factory.yml: triage.borderline \"{' '.join(str(c).split())[:80]}\" is factory.example.yml's; "
+            "write a case from this repository's issues or docs, or none" for c in cases(mine)
+            if c and _case_key(c) in theirs]
 
 
 def default_baseline() -> str:

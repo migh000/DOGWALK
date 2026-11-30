@@ -29,6 +29,8 @@ from fcore import (  # bundle: drop
     SCREENSHOT_TIMEOUT,  # bundle: drop
     fixes_issues,  # bundle: drop
     is_image,  # bundle: drop
+    PICTURE_PATH,  # bundle: drop
+    PICTURES_BRANCH,  # bundle: drop
     last_anchors,  # bundle: drop
     skipped_for,  # bundle: drop
 )  # bundle: drop
@@ -561,7 +563,9 @@ class GitLab(Forge):
         # a link to another host or over plain http is no screenshot and is not fetched (#456).
         # The host is the forge's own (`self.host`), not the API's: behind `via` the API is a
         # loopback proxy, and the upload is still read through it (#483).
-        u = urllib.parse.urlsplit(url.strip().strip("<>"))
+        u = _split(url)
+        if u is None:
+            return None
         if u.netloc and (u.scheme != "https" or u.netloc.lower() != self.host):
             return None
         if not u.netloc and (u.scheme or not u.path.startswith("/")):
@@ -683,7 +687,8 @@ class GitHub(Forge):
             status = "pending" if c.get("status") != "completed" else _GH_DONE.get(c.get("conclusion"), "failed")
             out.append(Check(name=c["name"], status=status, app=((c.get("app") or {}).get("slug") or ""),
                              workflow=suite_path.get((c.get("check_suite") or {}).get("id"), ""),
-                             id=int(c.get("id") or 0), started=c.get("started_at") or ""))
+                             id=int(c.get("id") or 0), started=c.get("started_at") or "",
+                             finished=(c.get("completed_at") or "") if status != "pending" else ""))
         combined = self.http.call("GET", f"{self.r}/commits/{mr.head}/status") or {}
         for s in combined.get("statuses") or []:
             out.append(Check(name=s["context"], status=_GH_STATE.get(s.get("state"), "failed"),
@@ -865,12 +870,49 @@ class GitHub(Forge):
         rows = self.http.pages(f"{self.r}/issues?state=open&labels={q(label)}")
         return sorted(int(i["number"]) for i in rows if "pull_request" not in i)
 
+    def last_closed_issue(self, label):
+        # #543, as #503 on GitLab: the newest closed issue with the label (newest created, as
+        # GitLab's `created_at desc`). GitHub lists pull requests among issues: they are skipped,
+        # so one page of them never hides the issue.
+        rows = self.http.call("GET", f"{self.r}/issues?state=closed&labels={q(label)}"
+                                     "&sort=created&direction=desc&per_page=100") or []
+        issues = [int(i["number"]) for i in rows if "pull_request" not in i]
+        return issues[0] if issues else None
+
+    def reopen_issue(self, issue):
+        self.http.call("PATCH", f"{self.r}/issues/{issue}", {"state": "open"})
+
     def create_issue(self, title, body, labels):
         return int(self.http.call("POST", f"{self.r}/issues",
                                   {"title": title, "body": body, "labels": labels})["number"])
 
     def update_issue(self, issue, body):
         self.http.call("PATCH", f"{self.r}/issues/{issue}", {"body": body})
+
+    def branch_head(self, branch):
+        out = self.http.call("GET", f"{self.r}/branches/{q(branch)}", ok404=True)
+        sha = ((out or {}).get("commit") or {}).get("sha")
+        return str(sha) if sha else None
+
+    def _annotations(self, check, title):
+        # A job's notices and errors, as GitHub keeps them on its check run: the job log is a
+        # redirect to storage that the token must not follow (as for review_anchors).
+        if check.app != "github-actions":
+            return []
+        rows = self.http.pages(f"{self.r}/check-runs/{check.id}/annotations")
+        return [(a.get("message") or "").strip() for a in rows if a.get("title") == title]
+
+    def merge_base_target(self, mr, check):
+        # #542: the repo-wide-merge job writes `[FACTORY-MERGE-BASE] <head> <target sha>` as a
+        # `factory-merge-base` notice before any of the pull request's code runs; the first one
+        # for the head counts, as on GitLab.
+        text = "\n".join("[FACTORY-MERGE-BASE] " + m for m in self._annotations(check, "factory-merge-base"))
+        return merge_base_for(text, mr.head)
+
+    def merge_failures(self, mr, check):
+        # One `factory-merge-failed` error per failed test node id (at most ten: GitHub keeps ten
+        # errors of a step).
+        return list(dict.fromkeys(m for m in self._annotations(check, "factory-merge-failed") if m))
 
     def review_anchors(self, mr, check):
         # The job's annotations (the job log is a redirect to storage, and the token must not
@@ -889,7 +931,9 @@ class GitHub(Forge):
         # `private-user-images.githubusercontent.com`). GitHub
         # answers either with a redirect to signed storage that the token must not follow, so the
         # link's shape is the check; every other link is no screenshot (#456).
-        u = urllib.parse.urlsplit(url.strip().strip("<>"))
+        u = _split(url)
+        if u is None:
+            return None
         if u.scheme != "https" or not u.netloc:
             return None
         host, own = u.netloc.lower(), web_host(self.http.api, self.kind)
@@ -898,6 +942,47 @@ class GitHub(Forge):
         if own == "github.com" and host in ("user-images.githubusercontent.com",
                                             "private-user-images.githubusercontent.com"):
             return True
+        if host == own:
+            return self._picture_opens(u)
+        return None
+
+    def _picture_opens(self, u):
+        # #541: GitHub has no upload API, so `ee-crew picture` writes the picture to the
+        # repository's `factory/pictures` branch and links it at that commit:
+        # `https://<host>/<owner>/<repo>/blob/<commit>/pr-<n>/<file>?raw=true`. It counts when
+        # the link is this repository's, the commit is on that branch, and the file there is an
+        # image by its first bytes; any other link into a commit or a branch is no screenshot.
+        m = PICTURE_PATH.fullmatch(u.path)
+        if not m or u.query not in ("raw=true", "raw=1") or u.fragment:
+            return None
+        if (m["owner"].lower(), m["repo"].lower()) != (self.owner.lower(), self.repo.lower()):
+            return None
+        sha, path = m["sha"].lower(), m["path"]
+        cmp = self.http.call("GET", f"{self.r}/compare/{sha}...{q(PICTURES_BRANCH)}", ok404=True)
+        if not isinstance(cmp, dict) or cmp.get("behind_by") != 0:
+            return False   # not a commit of the pictures branch (or gone): shows nothing trusted
+        import base64  # noqa: PLC0415
+        meta = self.http.call("GET", f"{self.r}/contents/{path}?ref={sha}", ok404=True)
+        if not isinstance(meta, dict) or meta.get("type", "file") != "file":
+            return False
+        content = meta.get("content") or ""
+        if not content and meta.get("sha"):
+            # Over 1 MB the contents answer carries no content: the blob does.
+            blob = self.http.call("GET", f"{self.r}/git/blobs/{q(meta['sha'])}", ok404=True) or {}
+            content = blob.get("content") or ""
+        try:
+            data = base64.b64decode(content.replace("\n", "")[:64])
+        except (ValueError, TypeError):
+            return False
+        return is_image(data)
+
+
+def _split(url: str) -> urllib.parse.SplitResult | None:
+    """A screenshot link as `urlsplit` reads it, or None when it cannot (`http://[` raises
+    ValueError): such a link is no upload, and one comment must not stop the merger (#481)."""
+    try:
+        return urllib.parse.urlsplit(url.strip().strip("<>"))
+    except ValueError:
         return None
 
 

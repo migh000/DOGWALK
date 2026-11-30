@@ -111,42 +111,21 @@ tiers:
 triage:
   when_unsure: higher              # higher | ask
   borderline:
-    - case: "A bug whose fix needs a new setting"
+    - case: "The issue asks for a new button, has no body, and the screen already has a button that does what the title says"
       tier: T2
-      why: "the fix adds an option users did not have"
-    - case: "A sentence on one screen is untrue, the issue says what it should say, and the UI doc does not state it"
+      why: "the crew cannot name a change; it asks what is wanted and the person decides, so it is marked as needing a person"
+    - case: "A new option in the Graphics tab, with the choices and the default written in the issue"
       tier: T2
-      why: "a wrong text with nothing left to decide; the merge request writes the right text into the UI doc"
-    - case: "The same screen, but the issue asks whether the sentence should go or turn into a warning"
-      tier: T2
-      why: "one open choice the operator answers in a comment: the triage comment asks it, the merge request writes the answer into the UI doc"
-    - case: "The same screen, but the issue asks to replace the sentence with a setup guide whose steps, order and wording are all open"
+      why: "every choice is settled in the issue; the merge request adds the option and writes it into the UI doc"
+    - case: "The game should play in a web browser, and the renderer, size, hosting and release form are all open"
       tier: T3
       why: "the choices depend on each other: a person weighs them in a design"
-    - case: "The host doc says players can change their name during a game; the code that locks names once the game starts last changed in a commit titled \"lock player names after start, renames confused scoring\", and the doc was not updated"
-      tier: T3
-      why: "that commit changed this behaviour on purpose, so the docs may be the stale side: Decision names the commit and asks which is right"
-    - case: "The same doc line; the code that locks names last changed in a commit titled \"refactor player store\" that does not mention names"
-      tier: T1
-      why: "a refactor that broke a documented behaviour by accident is a regression, whatever the dates"
-    - case: "The server command fails to start with a module that does not resolve; the only line is the command's description \"starts the game server\""
-      tier: T3
-      why: "a command's one-line description says nothing about starting or resolving; it is packaging or a dependency, so a person weighs pin, work around or change the docs (the dependency case)"
-    - case: "The same command starts, but ignores `--port`, which its docs line says sets the port"
-      tier: T1
-      why: "the line names the flag and says what it does, and the report contradicts it"
-    - case: "A setup snippet in the docs imports a helper, and the import fails"
-      tier: T3
-      why: "an import inside an example shows a use, it states no behaviour; the failure is packaging or a dependency (the dependency case)"
-    - case: "The doc shows a question written as `Q: text` and `Q:  text` with two spaces fails"
-      tier: T1
-      why: "a harmless difference in spacing is the same documented form"
-    - case: "The doc says the timer shows the seconds left, with no limit, and it shows nothing on the big screen"
-      tier: T1
-      why: "a line that states no limit covers every screen the product has"
-    - case: "The import doc says CSV files may use semicolons; after the CSV parser dependency's minor update they fail, and the game's own import code is unchanged"
-      tier: T3
-      why: "the contradiction comes from a dependency, not the product's code: Decision asks whether to pin it, work around it, or change the doc"
+    - case: "A one-click release workflow; the first triage said T4, then the owner settled every choice in the issue"
+      tier: T2
+      why: "when the owner has settled every choice, nothing is left to design, whatever the first tier was"
+    - case: "The owner sets a factory rule for how steps of a design merge, and the issue says which checks are needed"
+      tier: T2
+      why: "a rule the owner set; the merge request writes it into factory.yml and a person merges it, since factory.yml is a gate path"
 
 overview: docs/architecture.md
 areas:
@@ -164,6 +143,10 @@ areas:
 designs:
   dir: docs/designs
   branches: "feature/*"
+  # The owner's decision 2026-11-30 (#18): a step into a feature branch needs only these checks
+  # and merges without a person; of the gate paths only factory.yml and the designs hold it.
+  # The feature's pull request into main keeps every rule and a person's approval.
+  step_checks: [check, factory-docs, ai-review]
 
 review:
   models: [claude-opus-5.5, gpt-5.6-sol]

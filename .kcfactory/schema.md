@@ -133,10 +133,12 @@ Two names are built in and need no entry:
   reports a `path:N` citation into a file the merge request changes (`LINE-CITE`, a warning
   unless the job passes `--line-citations fail`).
 
-On GitLab the `repo_wide` tests also run on the merge result (#240): when every other rule holds,
-the merger merges only when the newest `repo-wide-merge` job (`templates/ci.gitlab.yml`) passed
-on the head merged into the target's current head, and it retries that one job when the target
-moved since; a pipeline without the job merges as before, and the merge note says so.
+The `repo_wide` tests also run on the merge result (#240; on GitHub #542): when every other rule
+holds, the merger merges only when the newest `repo-wide-merge` job (`templates/ci.gitlab.yml`;
+on GitHub the job of `.github/workflows/factory.yml`, `templates/github-workflow-factory.yml`)
+passed on the head merged into the target's current head, and it retries that one job when the
+target moved since; a pipeline or workflow without the job merges as before, and the merge note
+says so.
 
 A check the tier needs must have run on the merge request's current head commit and
 succeeded; skipped, manual, cancelled or missing is a refusal. Any other check that failed
@@ -239,12 +241,12 @@ Keys of each tier:
   holds. `false` makes it wait for a person's approval; the merger's refusal then says that
   every other rule holds, so it would merge on that approval. Into a feature branch the steps
   of a T3 or T4 merge under the usual rules; only gate paths need a person there (with
-  `designs.step_checks`, only `factory.yml` and the designs folder). Start T1 at
-  `false` until the tier test passes, or until 20 T1 merge requests in a row were approved
-  without a person changing the tier or the code (`skills/kirocrew-factory/configure.md`,
-  "Turning T1 automerge on"). T1 and T2 may be `true` when the owner decides the factory
-  merges alone; a tier with a design (T3 and up) stays `false`: the config is refused
-  otherwise.
+  `designs.step_checks`, only `factory.yml` and the designs folder). T1 and T2 are `true`
+  when the person answered so to setup's question of what the factory merges by itself
+  (`skills/kirocrew-factory/configure.md`, step 4, "What merges alone"); the advice under it
+  is to start T1 at `false` until the tier test passes, or until 20 T1 merge requests in a
+  row were approved without a person changing the tier or the code ("Turning T1 automerge
+  on"). A tier with a design (T3 and up) stays `false`: the config is refused otherwise.
 - `effect` (optional): `fix`, `addition`, `change` or `concept`. By position when absent: the
   first tier `fix`, the second `addition`, the third `change`, the fourth and higher
   `concept`. The review reads it (`first_principles`, `product-shape`).
@@ -299,7 +301,10 @@ Rules for the triager, besides the tier texts.
 
 - `when_unsure`: `higher` (pick the higher of two tiers that fit) or `ask` (ask the issue
   author and wait).
-- `borderline`: the cases the person decided at configure time, each `{case, tier, why}`.
+- `borderline`: the cases the person decided at configure time, each `{case, tier, why}`, written
+  from this repository's issues or docs, or none (`[]`); Configure writes at most six (the loader
+  sets no limit). A case that is word for word one of `factory.example.yml` fails `factory-docs`
+  (`COPIED-CASE`, #549).
 
 ## overview, areas
 
@@ -482,10 +487,13 @@ The design to follow is `docs/designs/operation-c-add-and-move.md`: it holds the
   - GitHub: a `user-attachments` link (on github.com also its storage,
     `user-images.githubusercontent.com` and `private-user-images.githubusercontent.com`),
     checked by its shape only: GitHub answers it with a signed redirect the token
-    must not follow.
+    must not follow. And, since GitHub has no upload API (#541), a picture `ee-crew picture`
+    wrote to the repository's `factory/pictures` branch: this repository's
+    `/<owner>/<repo>/blob/<commit>/pr-<n>/<file>?raw=true`, counted when that commit is on
+    the branch (`compare`, nothing behind) and the file there opens as an image.
 
-  A link into a commit or a branch (`/-/raw/`, `/-/blob/`), to another host or over plain http
-  does not count and is not fetched. The host is the forge's own, also when the merger reaches
+  Any other link into a commit or a branch (`/-/raw/`, `/-/blob/`, `/blob/`), to another host
+  or over plain http does not count and is not fetched. The host is the forge's own, also when the merger reaches
   the forge through a local sign-in proxy (#483). Every image link is looked at, and at most 4 uploads are
   read (the description's first), 10 seconds each; a forge that
   does not answer, or answers cut short, holds the merge request until the next pass.

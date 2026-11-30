@@ -105,6 +105,14 @@ def load_yaml(text: str) -> dict:
 
 
 HOLD_LABELS = {"crew: needs human", "hold"}
+#: The route labels that keep a step from merging (docs/designs/workflow-routes.md, section 3, D7,
+#: build step 5): checked on the open issues a merge request closes, not on the merge request.
+ROUTE_LOCKS = {"route: waiting": "waits by its route", "route: dropped": "was taken out of its route"}
+# The next line says this merger keeps the route lock; Issue Radar looks for it in the merger file
+# before it accepts a route in a repository (#440, #345). Keep it exactly as it is. 2: the lock
+# labels are `route: waiting` and `route: dropped` (#482); a merger with `= True` knew the old
+# scoped names, and Issue Radar accepts no route where it still runs.
+KNOWS_ROUTE_LOCK = 2
 DEFAULT_APP = "github-actions"
 FACTORY_WORKFLOW = ".github/workflows/factory.yml"
 BUILTIN_CHECKS = ("ai-review", "factory-docs")
@@ -483,7 +491,7 @@ class Check(NamedTuple):
     allow_failure: bool = False
     id: int = 0
     started: str = ""             # ISO time the run was created or started; "" unknown
-    finished: str = ""            # ISO time the run finished; "" unknown or not finished (GitLab only, #505)
+    finished: str = ""            # ISO time the run finished; "" unknown or not finished (#505)
 
 
 class Comment(NamedTuple):
@@ -561,8 +569,8 @@ class Forge:
     # where: a pipeline or commit reference for people).
     def branch_status(self, branch: str) -> tuple[str, list[str], str]: raise NotImplementedError
     def find_issues(self, label: str) -> list[int]: raise NotImplementedError   # open, with the label
-    # #503: the newest closed issue with the label, None when there is none, and reopening one.
-    # GitLab only for now; on GitHub the merger opens a new issue as before.
+    # #503 (GitLab), #543 (GitHub): the newest closed issue with the label, None when there is
+    # none, and reopening one. A forge without them opens a new issue for each red, as before.
     def last_closed_issue(self, label: str) -> int | None: return None
     def reopen_issue(self, issue: int) -> None: raise NotImplementedError
     def create_issue(self, title: str, body: str, labels: list[str]) -> int: raise NotImplementedError
@@ -963,6 +971,12 @@ IMAGE_LINK = re.compile(r"!\[[^\]]{0,500}\]\([ \t]{0,100}<?([^)\s>]{1,2000})"
 SCREENSHOT_LINKS_MAX = 4
 SCREENSHOT_TIMEOUT = 10
 _IMAGE_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+# #541 (GitHub): `ee-crew picture` writes a crew's pictures to this branch, one folder per pull
+# request, and links each at the commit that wrote it, `/<owner>/<repo>/blob/<commit>/pr-<n>/<file>`
+# with `?raw=true` (GitHub has no upload API). The merger and the review read only such a link.
+PICTURES_BRANCH = "factory/pictures"
+PICTURE_PATH = re.compile(r"/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/blob/"
+                          r"(?P<sha>[0-9a-fA-F]{40})/(?P<path>pr-[1-9][0-9]{0,8}/[A-Za-z0-9._-]{1,100})")
 _FAILED = {"failed", "cancelled"}
 
 
@@ -980,9 +994,10 @@ SKIPPABLE = {"factory-docs", "factory-replay"}   # the review jobs too (spec.rev
 # factory check of SKIPPABLE or a review, which must run.
 PLAN_JOB = "factory-plan"
 PLAN_FILE = "plan/plan.json"
-# #240 (GitLab): the job that runs the `repo_wide` tests on the merge request's head merged into
-# its target, and the line it prints first, `[FACTORY-MERGE-BASE] <head> <target sha>`. The merger
-# merges only when the newest such run passed and merged into the target's current head.
+# #240 (GitLab), #542 (GitHub): the job that runs the `repo_wide` tests on the merge request's head
+# merged into its target, and the line it prints first, `[FACTORY-MERGE-BASE] <head> <target sha>`
+# (on GitHub a `factory-merge-base` notice of the job, `forges.GitHub.merge_base_target`). The
+# merger merges only when the newest such run passed and merged into the target's current head.
 MERGE_JOB = "repo-wide-merge"
 MERGE_BASE_LINE = re.compile(r"^" + _LOG_PREFIX + r"\[FACTORY-MERGE-BASE\] ([0-9a-f]{40}) ([0-9a-f]{40})\s*$", re.M)
 
@@ -1222,7 +1237,8 @@ def missing_screenshot(cfg: Config, paths: list[str], texts: list[str], forge: F
 
     An image counts only when it is an upload on this forge that opens as an image
     (`Forge.screenshot_opens`): a link into a commit or a branch, or to another host, shows
-    nothing to the person who reviews it (#456). At most SCREENSHOT_LINKS_MAX uploads are asked
+    nothing to the person who reviews it (#456). On GitHub, which has no upload API, a file of
+    the PICTURES_BRANCH that `ee-crew picture` wrote stands for the upload (#541). At most SCREENSHOT_LINKS_MAX uploads are asked
     about (a link that is no upload costs no request and does not count), the description's
     first, as the texts come; a forge that does not
     answer holds the merge request. With `raise_errors` that ForgeError reaches the caller
@@ -1257,14 +1273,22 @@ def missing_screenshot(cfg: Config, paths: list[str], texts: list[str], forge: F
                                                   else "does not open as an image"))
     more = f" (and {left} more link(s) not checked)" if left else ""
     return (what + " but no screenshot opens: " + "; ".join(bad) + more + ". Attach the picture "
-            "as an upload of the merge request (the forge's upload, `ee-crew picture` on GitLab), "
-            "never as a file committed to a branch or a link into a commit")
+            "as an upload of the merge request, with `ee-crew picture` or the forge's own upload (on "
+            f"GitHub, which has no upload API, `ee-crew picture` writes it to the `{PICTURES_BRANCH}` "
+            "branch), never as a file of the merge request's branch or another link into a commit")
 
 
 def _short_link(url: str) -> str:
     """A link as a refusal quotes it: in backticks, cut to 120 characters."""
     url = url.replace("`", "")
     return "`" + (url if len(url) <= 120 else url[:117] + "...") + "`"
+
+
+def _is_merge_run(forge: Forge, c: Check) -> bool:
+    """A run of the merge-result job (#240): on GitHub just the factory's own workflow's job,
+    never a commit status or another app's check of that name, which has nothing to re-run and
+    no merge base to read (#542)."""
+    return c.name == MERGE_JOB and (forge.kind != "github" or (c.app == DEFAULT_APP and c.workflow == FACTORY_WORKFLOW))
 
 
 def _merge_failure(forge: Forge, mr: MR, run: Check) -> str | None:
@@ -1286,6 +1310,22 @@ def _merge_failure(forge: Forge, mr: MR, run: Check) -> str | None:
     return f"{MERGE_JOB}={run.status} (the repo_wide tests on this merge request merged into {mr.target}{on}{named})"
 
 
+def route_lock(forge: Forge, mr: MR) -> str | None:
+    """Why a route keeps *mr* from merging, or None (#440). Each issue it closes is read once,
+    at this moment, and the same read says whether the issue is open and which labels it carries;
+    an open one with a `ROUTE_LOCKS` label stops the merge into any branch. The lowest such
+    number is named. A closed issue is no waiting step, and a merge request that closes no issue
+    is left to its tier (`mr_tier`: the top one, a person approves)."""
+    for n in sorted(set(forge.closing_issues(mr))):
+        issue = forge.issue(n)
+        if not issue.open:
+            continue
+        for label, why in ROUTE_LOCKS.items():
+            if label in issue.labels:
+                return f"step #{n} {why}"
+    return None
+
+
 def check_mr(forge: Forge, mr: MR, cfg: Config, since: datetime.datetime | None = None
              ) -> tuple[str | None, str]:
     """(reason, note). reason None: mergeable now; WAIT: ask again later; else a one-line refusal.
@@ -1300,6 +1340,9 @@ def check_mr(forge: Forge, mr: MR, cfg: Config, since: datetime.datetime | None 
     held = HOLD_LABELS & set(mr.labels)
     if held:
         return f"label {sorted(held)[0]!r} holds it for a person", ""
+    locked = route_lock(forge, mr)
+    if locked:
+        return locked, ""
     checks = forge.checks(mr)
     if not checks or any(c.status == "pending" for c in checks):
         return WAIT, ""
@@ -1392,8 +1435,8 @@ def check_mr(forge: Forge, mr: MR, cfg: Config, since: datetime.datetime | None 
         # that only another tier needs (the review jobs skip themselves that way).
         if c.name in required_jobs or c.status not in _FAILED:
             continue
-        if forge.kind == "gitlab" and c.name == MERGE_JOB and c.id == max(
-                x.id for x in checks if x.name == MERGE_JOB) and not c.allow_failure:
+        if _is_merge_run(forge, c) and c.id == max(
+                x.id for x in checks if _is_merge_run(forge, x)) and not c.allow_failure:
             failing = _merge_failure(forge, mr, c)
             if failing is None:
                 stale_merge = c   # the target moved since it ran: run it again, below
@@ -1464,35 +1507,35 @@ def check_mr(forge: Forge, mr: MR, cfg: Config, since: datetime.datetime | None 
     if to_default and not cfg.tier[tier]["automerge"] and not human_approved():
         return NeedsApproval(f"{tier} ({cfg.tier[tier]['title']}) is not merged alone: a person approves the "
                              f"{word} ({why}); every other rule holds, so it would merge on that approval"), note
-    # #240: the repo_wide tests on the merge result. Mergeable by every rule above; the newest
-    # repo-wide-merge run must have merged into the target's current head. GitLab only (GitHub
-    # follows): a pipeline without the job merges as before, and the note says so.
+    # #240, #542: the repo_wide tests on the merge result, on both code hosts. Mergeable by every
+    # rule above; the newest repo-wide-merge run must have merged into the target's current head.
+    # A pipeline (GitHub: the factory's workflow) without the job merges as before, and the note
+    # says so.
     if stale_merge is not None:
         again = Remerge(f"{MERGE_JOB} failed on an older {mr.target}, which moved since: re-running "
                         f"{MERGE_JOB} on the current {mr.target} before the merge")
         again.job = stale_merge
         return again, note
-    if forge.kind == "gitlab":
-        merge_runs = [c for c in checks if c.name == MERGE_JOB]
-        if not merge_runs:
-            note += f"; no {MERGE_JOB} job in this pipeline: merged without the merge-result run"
-        else:
-            run = max(merge_runs, key=lambda c: c.id)
-            # A failed run already refused above (a check outside the tier blocks); here it passed.
-            try:
-                target_head = forge.branch_head(mr.target)
-                merged_with = forge.merge_base_target(mr, run)
-            except (ForgeError, NotImplementedError, KeyError, TypeError, ValueError) as e:
-                return f"could not read whether {MERGE_JOB} ran on the current {mr.target} ({e}): asking again later", note
-            if not target_head:
-                return f"could not read the head of {mr.target}: asking again later", note
-            if merged_with != target_head.lower():
-                again = Remerge(f"{mr.target} moved since {MERGE_JOB} ran (it merged with "
-                                f"{(merged_with or 'no recorded commit')[:8]}, {mr.target} is at {target_head[:8]}): "
-                                f"re-running {MERGE_JOB} before the merge")
-                again.job = run
-                return again, note
-            note += f"; {MERGE_JOB} passed on {mr.target} at {target_head[:8]}"
+    merge_runs = [c for c in checks if _is_merge_run(forge, c)]
+    if not merge_runs:
+        note += f"; no {MERGE_JOB} job in this pipeline: merged without the merge-result run"
+    else:
+        run = max(merge_runs, key=lambda c: c.id)
+        # A failed run already refused above (a check outside the tier blocks); here it passed.
+        try:
+            target_head = forge.branch_head(mr.target)
+            merged_with = forge.merge_base_target(mr, run)
+        except (ForgeError, NotImplementedError, KeyError, TypeError, ValueError) as e:
+            return f"could not read whether {MERGE_JOB} ran on the current {mr.target} ({e}): asking again later", note
+        if not target_head:
+            return f"could not read the head of {mr.target}: asking again later", note
+        if merged_with != target_head.lower():
+            again = Remerge(f"{mr.target} moved since {MERGE_JOB} ran (it merged with "
+                            f"{(merged_with or 'no recorded commit')[:8]}, {mr.target} is at {target_head[:8]}): "
+                            f"re-running {MERGE_JOB} before the merge")
+            again.job = run
+            return again, note
+        note += f"; {MERGE_JOB} passed on {mr.target} at {target_head[:8]}"
     # Mergeable by every rule, but a person's ruling came after a review ran: re-run that review
     # first. Last, so a rerun never jumps another rule; a merger that cannot re-run merges as before.
     if rerun:
@@ -2041,7 +2084,9 @@ class GitLab(Forge):
         # a link to another host or over plain http is no screenshot and is not fetched (#456).
         # The host is the forge's own (`self.host`), not the API's: behind `via` the API is a
         # loopback proxy, and the upload is still read through it (#483).
-        u = urllib.parse.urlsplit(url.strip().strip("<>"))
+        u = _split(url)
+        if u is None:
+            return None
         if u.netloc and (u.scheme != "https" or u.netloc.lower() != self.host):
             return None
         if not u.netloc and (u.scheme or not u.path.startswith("/")):
@@ -2163,7 +2208,8 @@ class GitHub(Forge):
             status = "pending" if c.get("status") != "completed" else _GH_DONE.get(c.get("conclusion"), "failed")
             out.append(Check(name=c["name"], status=status, app=((c.get("app") or {}).get("slug") or ""),
                              workflow=suite_path.get((c.get("check_suite") or {}).get("id"), ""),
-                             id=int(c.get("id") or 0), started=c.get("started_at") or ""))
+                             id=int(c.get("id") or 0), started=c.get("started_at") or "",
+                             finished=(c.get("completed_at") or "") if status != "pending" else ""))
         combined = self.http.call("GET", f"{self.r}/commits/{mr.head}/status") or {}
         for s in combined.get("statuses") or []:
             out.append(Check(name=s["context"], status=_GH_STATE.get(s.get("state"), "failed"),
@@ -2345,12 +2391,49 @@ class GitHub(Forge):
         rows = self.http.pages(f"{self.r}/issues?state=open&labels={q(label)}")
         return sorted(int(i["number"]) for i in rows if "pull_request" not in i)
 
+    def last_closed_issue(self, label):
+        # #543, as #503 on GitLab: the newest closed issue with the label (newest created, as
+        # GitLab's `created_at desc`). GitHub lists pull requests among issues: they are skipped,
+        # so one page of them never hides the issue.
+        rows = self.http.call("GET", f"{self.r}/issues?state=closed&labels={q(label)}"
+                                     "&sort=created&direction=desc&per_page=100") or []
+        issues = [int(i["number"]) for i in rows if "pull_request" not in i]
+        return issues[0] if issues else None
+
+    def reopen_issue(self, issue):
+        self.http.call("PATCH", f"{self.r}/issues/{issue}", {"state": "open"})
+
     def create_issue(self, title, body, labels):
         return int(self.http.call("POST", f"{self.r}/issues",
                                   {"title": title, "body": body, "labels": labels})["number"])
 
     def update_issue(self, issue, body):
         self.http.call("PATCH", f"{self.r}/issues/{issue}", {"body": body})
+
+    def branch_head(self, branch):
+        out = self.http.call("GET", f"{self.r}/branches/{q(branch)}", ok404=True)
+        sha = ((out or {}).get("commit") or {}).get("sha")
+        return str(sha) if sha else None
+
+    def _annotations(self, check, title):
+        # A job's notices and errors, as GitHub keeps them on its check run: the job log is a
+        # redirect to storage that the token must not follow (as for review_anchors).
+        if check.app != "github-actions":
+            return []
+        rows = self.http.pages(f"{self.r}/check-runs/{check.id}/annotations")
+        return [(a.get("message") or "").strip() for a in rows if a.get("title") == title]
+
+    def merge_base_target(self, mr, check):
+        # #542: the repo-wide-merge job writes `[FACTORY-MERGE-BASE] <head> <target sha>` as a
+        # `factory-merge-base` notice before any of the pull request's code runs; the first one
+        # for the head counts, as on GitLab.
+        text = "\n".join("[FACTORY-MERGE-BASE] " + m for m in self._annotations(check, "factory-merge-base"))
+        return merge_base_for(text, mr.head)
+
+    def merge_failures(self, mr, check):
+        # One `factory-merge-failed` error per failed test node id (at most ten: GitHub keeps ten
+        # errors of a step).
+        return list(dict.fromkeys(m for m in self._annotations(check, "factory-merge-failed") if m))
 
     def review_anchors(self, mr, check):
         # The job's annotations (the job log is a redirect to storage, and the token must not
@@ -2369,7 +2452,9 @@ class GitHub(Forge):
         # `private-user-images.githubusercontent.com`). GitHub
         # answers either with a redirect to signed storage that the token must not follow, so the
         # link's shape is the check; every other link is no screenshot (#456).
-        u = urllib.parse.urlsplit(url.strip().strip("<>"))
+        u = _split(url)
+        if u is None:
+            return None
         if u.scheme != "https" or not u.netloc:
             return None
         host, own = u.netloc.lower(), web_host(self.http.api, self.kind)
@@ -2378,6 +2463,47 @@ class GitHub(Forge):
         if own == "github.com" and host in ("user-images.githubusercontent.com",
                                             "private-user-images.githubusercontent.com"):
             return True
+        if host == own:
+            return self._picture_opens(u)
+        return None
+
+    def _picture_opens(self, u):
+        # #541: GitHub has no upload API, so `ee-crew picture` writes the picture to the
+        # repository's `factory/pictures` branch and links it at that commit:
+        # `https://<host>/<owner>/<repo>/blob/<commit>/pr-<n>/<file>?raw=true`. It counts when
+        # the link is this repository's, the commit is on that branch, and the file there is an
+        # image by its first bytes; any other link into a commit or a branch is no screenshot.
+        m = PICTURE_PATH.fullmatch(u.path)
+        if not m or u.query not in ("raw=true", "raw=1") or u.fragment:
+            return None
+        if (m["owner"].lower(), m["repo"].lower()) != (self.owner.lower(), self.repo.lower()):
+            return None
+        sha, path = m["sha"].lower(), m["path"]
+        cmp = self.http.call("GET", f"{self.r}/compare/{sha}...{q(PICTURES_BRANCH)}", ok404=True)
+        if not isinstance(cmp, dict) or cmp.get("behind_by") != 0:
+            return False   # not a commit of the pictures branch (or gone): shows nothing trusted
+        import base64  # noqa: PLC0415
+        meta = self.http.call("GET", f"{self.r}/contents/{path}?ref={sha}", ok404=True)
+        if not isinstance(meta, dict) or meta.get("type", "file") != "file":
+            return False
+        content = meta.get("content") or ""
+        if not content and meta.get("sha"):
+            # Over 1 MB the contents answer carries no content: the blob does.
+            blob = self.http.call("GET", f"{self.r}/git/blobs/{q(meta['sha'])}", ok404=True) or {}
+            content = blob.get("content") or ""
+        try:
+            data = base64.b64decode(content.replace("\n", "")[:64])
+        except (ValueError, TypeError):
+            return False
+        return is_image(data)
+
+
+def _split(url: str) -> urllib.parse.SplitResult | None:
+    """A screenshot link as `urlsplit` reads it, or None when it cannot (`http://[` raises
+    ValueError): such a link is no upload, and one comment must not stop the merger (#481)."""
+    try:
+        return urllib.parse.urlsplit(url.strip().strip("<>"))
+    except ValueError:
         return None
 
 
@@ -2544,16 +2670,17 @@ FINISHED = ("success", "failed")
 
 
 def rerun_comments(forge, mr, cfg) -> list[str]:
-    """The comment jobs run again because a review job ran after them (#505, GitLab only). A
+    """The comment jobs run again because a review job ran after them (#505, on GitHub #544). A
     person who retries a failed review job does not rerun the comment job that already finished
     after the earlier run, so the merge request kept the earlier comment (!518). When the newest
     finished review job of a model finished after its newest comment job, and that comment job
     has finished, it runs once more and posts this run's review. By the finish times: GitLab's
     own retry of an infra failure is a new job with a higher id that the comment job, created
     with the pipeline, still waits for and shows. Without both times, by the job ids. Best
-    effort: a read or retry the forge refuses is skipped, and nothing here decides a merge."""
-    if forge.kind != "gitlab":
-        return []
+    effort: a read or retry the forge refuses is skipped, and nothing here decides a merge. On
+    GitHub a run's finish time is its check run's `completed_at`, and re-running a job there makes
+    a new check run with a higher id (and re-runs the jobs that need it): a comment job GitHub
+    already ran again after the review is left alone."""
     try:
         checks = forge.checks(mr) or []
     except ForgeError:
