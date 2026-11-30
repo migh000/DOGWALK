@@ -26,8 +26,10 @@ on:
 permissions:
   contents: read
 
+# A pending run in a group is replaced by a newer one, so a release run (dispatch) and the
+# main-push builds keep separate groups: a later merge cannot drop a waiting release.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
