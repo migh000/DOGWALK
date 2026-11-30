@@ -1,0 +1,246 @@
+name: release
+
+# Three ways in (docs/architecture.md, "Built and shipped"):
+#   - Run workflow (workflow_dispatch) on main: the next vMAJOR.MINOR.PATCH tag, three builds,
+#     then the tag and a GitHub Release with the zips and SHA256SUMS.
+#   - A person pushes a v* tag: the same builds and release from that tag, no new tag.
+#   - A push to main: the Linux build only, kept as a workflow artifact for 7 days.
+# The version is written into config/version of the build's working copy only; nothing is
+# committed. A failed build creates no tag and no release.
+#
+# Actions: every `uses:` is pinned to the full commit SHA of a release, with the release in a
+# comment, as factory.yml does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.4.1-stable
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      kind: ${{ steps.next.outputs.kind }}
+      version: ${{ steps.next.outputs.version }}
+      sha: ${{ steps.next.outputs.sha }}
+      presets: ${{ steps.next.outputs.presets }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: next
+        env:
+          EVENT: ${{ github.event_name }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          all='["Linux","Windows Desktop","macOS"]'
+          sha=$(git rev-parse HEAD)
+          case "$EVENT" in
+          workflow_dispatch)
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Run the release from main, not $GITHUB_REF."
+              exit 1
+            fi
+            last=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            if [ -z "$last" ]; then
+              echo "::error::No v* tag yet. Create v1.0.1 on main first."
+              exit 1
+            fi
+            IFS=. read -r major minor patch <<<"${last#v}"
+            case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+            *) echo "::error::Unknown bump: $BUMP"; exit 1 ;;
+            esac
+            version="v$major.$minor.$patch"
+            if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+              echo "::error::The tag $version already exists."
+              exit 1
+            fi
+            kind=release-new; presets=$all
+            echo "Last tag $last, $BUMP -> $version"
+            ;;
+          push)
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              version="$GITHUB_REF_NAME"
+              if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo "::error::A release tag is vMAJOR.MINOR.PATCH, not $version."
+                exit 1
+              fi
+              kind=release-tag; presets=$all
+            else
+              version=$(scripts/version.sh)
+              kind=main; presets='["Linux"]'
+            fi
+            ;;
+          *) echo "::error::Unexpected event $EVENT"; exit 1 ;;
+          esac
+          {
+            echo "kind=$kind"
+            echo "version=$version"
+            echo "sha=$sha"
+            echo "presets=$presets"
+          } >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        preset: ${{ fromJSON(needs.version.outputs.presets) }}
+    env:
+      PRESET: ${{ matrix.preset }}
+      KIND: ${{ needs.version.outputs.kind }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+
+      - name: Get Godot ${{ env.GODOT_VERSION }} and its export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          tpz="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          cd "$RUNNER_TEMP"
+          curl -sSLO "$base/$zip"
+          curl -sSLO "$base/$tpz"
+          curl -sSLO "$base/SHA512-SUMS.txt"
+          grep -E " ($zip|$tpz)\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip" -d godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$templates"
+          unzip -q "$tpz" -d tpl
+          mv tpl/templates/* "$templates/"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >>"$GITHUB_ENV"
+          rm -rf "$zip" "$tpz" SHA512-SUMS.txt tpl
+
+      - name: Write the version into the working copy
+        run: |
+          set -euo pipefail
+          if [ "$KIND" = main ]; then
+            written=$(scripts/version.sh --write)
+          else
+            written=$(scripts/version.sh --write "$VERSION")
+          fi
+          if [ "$written" != "$VERSION" ]; then
+            echo "::error::Version $written, expected $VERSION."
+            exit 1
+          fi
+          grep '^config/version=' project.godot
+
+      - name: Restore the import cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import', 'asset_index.json', 'material_index.json') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import
+        run: scripts/import.sh
+
+      - name: Export ${{ matrix.preset }}
+        run: |
+          set -euo pipefail
+          case "$PRESET" in
+          Linux) slug=linux; exe=dogwalk.x86_64 ;;
+          "Windows Desktop") slug=windows; exe=dogwalk.exe ;;
+          macOS) slug=macos; exe=DogWalk.zip ;;
+          *) echo "::error::Unknown preset $PRESET"; exit 1 ;;
+          esac
+          out="$RUNNER_TEMP/out/$slug"
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$out" "$dist"
+          "$GODOT" --headless --path . --export-release "$PRESET" "$out/$exe" </dev/null 2>&1 | tee "$RUNNER_TEMP/export.log"
+          # Godot can exit 0 after a failed export: the file is the proof.
+          if [ ! -s "$out/$exe" ]; then
+            echo "::error::The export wrote no $exe."
+            exit 1
+          fi
+          name="dogwalk-$VERSION-$slug.zip"
+          if [ "$slug" = macos ]; then
+            mv "$out/$exe" "$dist/$name"
+          else
+            (cd "$out" && zip -q -r "$dist/$name" .)
+          fi
+          rm -rf "$out" # the .pck is about 1.4 GB; keep the runner's disk for the zip
+          ls -l "$dist"
+          echo "SLUG=$slug" >>"$GITHUB_ENV"
+
+      - name: Keep the build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dogwalk-${{ env.VERSION }}-${{ env.SLUG }}
+          path: ${{ runner.temp }}/dist/*.zip
+          if-no-files-found: error
+          retention-days: ${{ env.KIND == 'main' && 7 || 1 }}
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.kind != 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KIND: ${{ needs.version.outputs.kind }}
+      VERSION: ${{ needs.version.outputs.version }}
+      SHA: ${{ needs.version.outputs.sha }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: dogwalk-${{ needs.version.outputs.version }}-*
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          for slug in linux windows macos; do
+            test -s "dogwalk-$VERSION-$slug.zip"
+          done
+          sha256sum dogwalk-*.zip >SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Tag the built commit
+        if: env.KIND == 'release-new'
+        run: |
+          set -euo pipefail
+          # A tag only; no branch is pushed and the ruleset on main is not touched.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$VERSION" -f "sha=$SHA" >/dev/null
+          echo "Tagged $SHA as $VERSION"
+
+      - name: Release
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$VERSION" --notes "DOGWALK $VERSION, built from $SHA." \
+            dogwalk-*.zip SHA256SUMS

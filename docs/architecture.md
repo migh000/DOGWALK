@@ -56,7 +56,10 @@ flowchart LR
 - Engine: Godot 4.4.1 ([decision](decisions.md#godot-441-is-the-engine-version)).
 - Import: `scripts/import.sh` imports twice and allows only the 6 known errors on the second run (`scripts/import.sh`).
 - Check: `scripts/check.sh` runs `scripts/test.sh` and fails when a tracked file changed (`scripts/check.sh`). CI runs both on every pull request and on `main` (`.github/workflows/ci.yml`).
-- Builds: `export_presets.cfg` holds the Linux, Windows, macOS and iOS presets; `godot --headless --path . --export-release <preset> <out>` builds one with the 4.4.1 export templates. The presets' own export paths point outside the repository, so pass `<out>` (`export_presets.cfg`). No CI job builds a release (`.github/workflows/ci.yml` has the job `check` only).
+- Builds: `export_presets.cfg` holds the Linux, Windows, macOS and iOS presets; `godot --headless --path . --export-release <preset> <out>` builds one with the 4.4.1 export templates. The presets' own export paths point outside the repository, so pass `<out>` (`export_presets.cfg`).
+- Version: a release's version is its git tag, `vMAJOR.MINOR.PATCH`; any other build's version is the 12-character commit hash, with `-dirty` when the working tree differed from the commit (`scripts/version.sh`). The build writes it into `config/version` of its own working copy; the committed `project.godot` keeps its value (`scripts/version.sh --write`).
+- Release: the owner runs the workflow `release` on `main` with `bump` (`patch`, `minor`, `major`). It raises the highest `v*` tag (stops when there is none or the next one exists), builds the `Linux`, `Windows Desktop` and `macOS` presets from that commit with the checked 4.4.1 editor and export templates, and only when all three built tags the commit and publishes a GitHub Release `<version>` with `dogwalk-<version>-linux.zip`, `-windows.zip`, `-macos.zip` and `SHA256SUMS`. A `v*` tag a person pushes builds and publishes the same way, without a new tag. No signing, no iOS (`.github/workflows/release.yml`).
+- Every push to `main` builds the `Linux` preset only and keeps it as a workflow artifact for 7 days; no tag, no release (`.github/workflows/release.yml`).
 
 ## Terms
 

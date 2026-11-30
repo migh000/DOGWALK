@@ -23,6 +23,8 @@ at it, or put it on `PATH` as `godot`. The import, the checks and the builds run
 | Unit tests only | `scripts/test.sh` | about 5 s |
 | Start the game | `godot --path .` | - |
 | Linux build (needs the 4.4.1 export templates) | `godot --headless --path . --export-release Linux <out>/dogwalk.x86_64` | about 1 min after import |
+| Version of a build that is not a release | `scripts/version.sh` (prints it), `scripts/version.sh --write` (also writes it into `config/version`; do not commit that) | under 1 s |
+| Release: Linux, Windows and macOS builds on a GitHub Release | Actions, workflow `release`, Run workflow on `main`, pick `bump` (`patch`, `minor` or `major`); or `gh workflow run release --ref main -f bump=patch` | about 20-30 min |
 
 Known output:
 
@@ -39,3 +41,12 @@ Known output:
 
 CI (`.github/workflows/ci.yml`) runs `scripts/import.sh` and `scripts/check.sh`
 on every pull request.
+
+A release's version is its git tag, `vMAJOR.MINOR.PATCH`. The `release`
+workflow (`.github/workflows/release.yml`) raises the highest `v*` tag by
+`bump`, builds the three presets, and only when all three built tags the
+commit and publishes the release with `dogwalk-<version>-linux.zip`,
+`dogwalk-<version>-windows.zip`, `dogwalk-<version>-macos.zip` and
+`SHA256SUMS`. Pushing a `v*` tag yourself builds and publishes that tag. Every
+push to `main` builds Linux only, as a workflow artifact kept 7 days, with the
+commit hash as its version. The first run needs a `v1.0.1` tag on `main`.
