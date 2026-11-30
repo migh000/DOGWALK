@@ -52,12 +52,57 @@ func _init() -> void:
 			if FileAccess.file_exists(file):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 		print("packs: removed %s from the copy, no pack needs it after the cut" % p)
+	if not _add_mount(plan):
+		quit(1)
+		return
+	plan["packs"]["boot"].append("res://web/mount_packs.gd")
 	var f := FileAccess.open(args[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(plan, "  "))
 	f.close()
 	for name in plan["order"]:
 		print("packs: plan %s, %d files" % [name, plan["packs"][name].size()])
 	quit()
+
+
+## Until the menu-first loader of step 6 (#25) exists, the copy gets a first autoload that
+## mounts every other pack before the game starts. The page fetches the packs first
+## (scripts/web/split-pck.py adds that to index.html). Only in the copy, never in the checkout.
+func _add_mount(plan: Dictionary) -> bool:
+	var names := PackedStringArray()
+	for name in plan["order"]:
+		if name != "boot":
+			names.append("%s.pck" % name)
+	names.append("rest.pck")
+	var path := "res://web/mount_packs.gd"
+	var src := "extends Node\n" \
+		+ "# Written by scripts/web/packs.gd in the web build's copy only.\n" \
+		+ "const PACKS := %s\n\n" % var_to_str(names) \
+		+ "func _init() -> void:\n" \
+		+ "\tif not OS.has_feature(\"web\"):\n" \
+		+ "\t\treturn\n" \
+		+ "\tfor file in PACKS:\n" \
+		+ "\t\tif not (ProjectSettings.load_resource_pack(file) or ProjectSettings.load_resource_pack(\"/\" + file)):\n" \
+		+ "\t\t\tpush_error(\"web packs: cannot mount \" + file)\n"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		printerr("packs: cannot write %s" % path)
+		return false
+	f.store_string(src)
+	f.close()
+	var key := "autoload/WebPacks"
+	ProjectSettings.set_setting(key, "*" + path)
+	var first := 1 << 30
+	for prop in ProjectSettings.get_property_list():
+		var k: String = prop["name"]
+		if k.begins_with("autoload/") and k != key:
+			first = mini(first, ProjectSettings.get_order(k))
+	ProjectSettings.set_order(key, first - 1)
+	var err := ProjectSettings.save()
+	if err != OK:
+		printerr("packs: cannot save the copy's project.godot (%d)" % err)
+		return false
+	print("packs: added the WebPacks autoload, which mounts %d packs" % names.size())
+	return true
 
 
 ## The parts of a zone as nodes of `world`, by their paths in the map.

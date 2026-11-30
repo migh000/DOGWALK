@@ -22,10 +22,13 @@ import struct
 import sys
 
 MB = 1024 * 1024
-# The design's budgets (docs/designs/2026-11-30-web-build.md, "How the build makes it").
+# The size limits. The design's are 10 MB boot, 40 MB before play and 200 MB in total
+# (docs/designs/2026-11-30-web-build.md, "How the build makes it"). The owner raised the first
+# two for now on #24 (2026-11-30), until the hub is cut into smaller zones and the music
+# leaves the boot pack.
 LIMITS = [
-    ("boot pack", ["boot"], 10 * MB),
-    ("before play (boot, start, shared)", ["boot", "start", "shared"], 40 * MB),
+    ("boot pack", ["boot"], 15 * MB),
+    ("before play (boot, start, shared)", ["boot", "start", "shared"], 100 * MB),
     ("all packs", None, 200 * MB),
 ]
 MAGIC = b"GDPC"
@@ -99,6 +102,30 @@ def remap_targets(blob):
     return out
 
 
+def patch_html(out, manifest):
+    """Make index.html fetch every pack before the game starts, and give the boot pack's new
+    size to its progress bar. The WebPacks autoload (scripts/web/packs.gd) then mounts them.
+    Until step 6 (#25) brings the menu-first loader."""
+    path = os.path.join(out, "index.html")
+    if not os.path.exists(path):
+        return
+    html = open(path, encoding="utf-8").read()
+    sizes = {m["file"]: m["bytes"] for m in manifest}
+    m = re.search(r"const GODOT_CONFIG = (\{.*\});", html)
+    start = "\t\tengine.startGame({"
+    end = "\t\t}).then(() => {\n\t\t\tsetStatusMode('hidden');"
+    if not m or html.count(start) != 1 or html.count(end) != 1:
+        sys.exit("FAIL: index.html is not the shape this script knows (Godot 4.4 default shell)")
+    config = json.loads(m.group(1))
+    config["fileSizes"].update(sizes)
+    html = html.replace(m.group(0), "const GODOT_CONFIG = " + json.dumps(config, separators=(",", ":")) + ";")
+    extra = [f for f in sizes if f != "index.pck"]
+    html = html.replace(start, "\t\tPromise.all(%s.map((p) => engine.preloadFile(p, p))).then(() => engine.startGame({"
+                        % json.dumps(extra))
+    html = html.replace(end, "\t\t})).then(() => {\n\t\t\tsetStatusMode('hidden');")
+    open(path, "w", encoding="utf-8").write(html)
+
+
 def main():
     if len(sys.argv) != 4:
         print(__doc__.strip().splitlines()[2].strip(), file=sys.stderr)
@@ -165,6 +192,8 @@ def main():
     with open(os.path.join(out, "packs.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
+
+    patch_html(out, manifest)
 
     for label, names, limit in LIMITS:
         total = sum(v for k, v in sizes.items() if names is None or k in names)
