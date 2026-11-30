@@ -4,7 +4,7 @@ The autoload singletons that hold shared game state: input, settings, saves, the
 
 ## Main files
 
-- `project.godot`: the `[autoload]` list that loads every script below, in this order: Assignment, InputController, Constants, Context, SignalBus, Settings, GameStatus, SaveManager, ToppleManager, WiggleManager, Launch.
+- `project.godot`: the `[autoload]` list that loads every script below, in this order: Assignment, InputController, Constants, Context, SignalBus, Settings, GameStatus, SaveManager, ToppleManager, WiggleManager, Launch, PerfWalk (the web frame-rate probe, [utility](utility.md)).
 - `source/globals/input_controller.gd`: turns mouse, touch, keyboard and joypad input into `movement_vector`, `action_pressed` and the mouse button state; holds the debug hotkeys; emits `input_mode_changed`.
 - `source/globals/settings.gd`: reads and writes `user://settings.cfg` and `user://project_overrides.cfg`; each setting has `<name>_apply` and `<name>_store` functions.
 - `source/globals/save_manager.gd`: writes and reads `user://savegame_<key>.save`, the autosave timer, the load fade.
