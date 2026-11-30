@@ -46,8 +46,15 @@ func _flag_on() -> bool:
 func _process(delta: float) -> void:
 	match step:
 		steps.WAIT_MENU:
-			if GameStatus.current_game_state == GameStatus.game_states.MAIN_MENU and Context.debug and Context.menu_ui:
-				Context.debug.skip_intro = true
+			if not (Context.debug and Context.menu_ui):
+				return
+			# The launch logos end by calling enter_main_menu, which would stop a walk that
+			# started under them: skip them, and press New Game only once they are gone.
+			Context.debug.skip_launch_logos = true
+			Context.debug.skip_intro = true
+			if get_tree().current_scene.find_child("LaunchLogos", true, false) != null:
+				return
+			if GameStatus.current_game_state == GameStatus.game_states.MAIN_MENU:
 				Context.menu_ui.main_menu._on_new_game_button_pressed()
 				step = steps.WAIT_GAMEPLAY
 		steps.WAIT_GAMEPLAY:
@@ -58,6 +65,9 @@ func _process(delta: float) -> void:
 				step = steps.WALK
 				last_usec = Time.get_ticks_usec()
 		steps.WALK:
+			if GameStatus.current_game_state != GameStatus.game_states.GAMEPLAY:
+				_fail("the game left GAMEPLAY during the walk (%s)" % GameStatus.game_states.keys()[GameStatus.current_game_state])
+				return
 			_walk(delta)
 
 
@@ -103,6 +113,16 @@ func _finish() -> void:
 	result["adapter"] = RenderingServer.get_video_adapter_name()
 	var text := JSON.stringify(result)
 	print("perf: ", text)
+	JavaScriptBridge.eval("window.dogwalkPerf = %s;" % text, true)
+
+
+## Ends the run without a result the script could take for a measurement.
+func _fail(why: String) -> void:
+	for a in MOVE_ACTIONS:
+		Input.action_release(a)
+	step = steps.DONE
+	var text := JSON.stringify({"error": why, "frames": frames_ms.size()})
+	print("perf: FAIL ", text)
 	JavaScriptBridge.eval("window.dogwalkPerf = %s;" % text, true)
 
 

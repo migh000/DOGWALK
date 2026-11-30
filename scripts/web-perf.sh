@@ -53,6 +53,9 @@ cat "$out"
 import json, sys
 r = json.load(open(sys.argv[1]))
 limit = float(sys.argv[2])
+if "error" in r:
+    print(f"FAIL: the walk did not run to the end: {r['error']}", file=sys.stderr)
+    sys.exit(1)
 missing = [k for k in ("frames", "avg_fps", "p50_ms", "p95_ms", "p99_ms", "max_ms") if k not in r]
 if missing or r["frames"] == 0:
     print(f"FAIL: perf.json lacks {missing or 'frames'}", file=sys.stderr)

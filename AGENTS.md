@@ -14,6 +14,7 @@ You need Godot 4.4.1 (official build). Point `GODOT` at it, or put it on `PATH` 
 | Start the game | `godot --path .` | - |
 | Linux build (needs 4.4.1 export templates) | `godot --headless --path . --export-release Linux <out>/dogwalk.x86_64` | about 1 min after import |
 | Web build (needs 4.4.1 web export templates) | `scripts/build-web.sh <out>` | about 2 min after import |
+| Web frame rate (needs python3 `playwright` and its Chromium) | `scripts/web-perf.sh <out> [--limit-ms 25]`: writes `perf.json`, exits 2 when p99 is above the limit | about 1 min plus loading; headless numbers are software drawing |
 | Build version (hash, `-dirty` on a changed tree) | `scripts/version.sh`; `--write` also writes `config/version` in the working copy, never commit it | under 1 s |
 | Release (owner, on `main`) | `gh workflow run release --ref main -f bump=patch` (`patch`, `minor` or `major`) | about 20-30 min |
 
