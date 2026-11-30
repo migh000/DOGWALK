@@ -164,6 +164,10 @@ areas:
 designs:
   dir: docs/designs
   branches: "feature/*"
+  # The owner's decision 2026-11-30 (#18): a step into a feature branch needs only these checks
+  # and merges without a person; of the gate paths only factory.yml and the designs hold it.
+  # The feature's pull request into main keeps every rule and a person's approval.
+  step_checks: [check, factory-docs, ai-review]
 
 review:
   models: [claude-opus-5.5, gpt-5.6-sol]

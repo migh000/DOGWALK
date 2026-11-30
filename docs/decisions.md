@@ -44,3 +44,11 @@ Date: 2026-11-29
 
 - Why: the owner wants the factory to merge fixes and small additions without waiting for an approval; gate paths, T3 and T4 still need a person. `factory.yml` sets `automerge: true` for T1 and T2, and the ruleset on `main` no longer requires an approving review.
 - Evidence: restated on this pull request
+
+## Steps into a feature branch merge on green checks
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-30
+
+- Why: steps of a design that change the game settings, the export presets or the release workflow each waited for an approval. `factory.yml` sets `designs.step_checks: [check, factory-docs, ai-review]`: a step into a `feature/*` branch merges on those checks with no approval, and only `factory.yml` and `docs/designs/` hold it. The feature's pull request into `main` keeps every rule and is the one approval.
+- Evidence: [#18](https://github.com/migh000/DOGWALK/issues/18), opened by the repository owner
