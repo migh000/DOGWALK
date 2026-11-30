@@ -21,6 +21,17 @@ varying vec3 view_space_normal;
 
 const int bayer_n = 4;
 
+// Scene depth at `uv`, 1 at the near plane and 0 at the far plane, as Forward+ stores it
+// ("reverse-z"). Compatibility, the web renderer, stores 0 at the near plane, so the rim
+// below would come out on the wrong side of an edge there.
+float scene_depth(vec2 uv) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return 1.0 - texture(DEPTH_TEXTURE, uv).r;
+#else
+	return texture(DEPTH_TEXTURE, uv).r;
+#endif
+}
+
 void vertex() {
 	UV = UV * uv1_scale.xy + uv1_offset.xy;
 	UV2 = UV2 * uv2_scale.xy + uv2_offset.xy;
@@ -203,7 +214,7 @@ void fragment() {
 
 		vec3 view_dir = VIEW;
 
-		float depth = texture(DEPTH_TEXTURE, SCREEN_UV).r;
+		float depth = scene_depth(SCREEN_UV);
 		vec3 offset = view_dir - view_space_normal*(dot(view_dir, view_space_normal));
 		offset += noise2(UV * vec2(albedo_texture_size), 1., 2., 1.) * .2;
 		vec2 offset_view;
@@ -212,13 +223,13 @@ void fragment() {
 		}
 		offset_view = offset_view*rim_depth*depth/VIEWPORT_SIZE * vec2(-1., 1.);
 
-		float depth_ref = texture(DEPTH_TEXTURE, SCREEN_UV-offset_view).r;
+		float depth_ref = scene_depth(SCREEN_UV-offset_view);
 
 		float diff = max(0., (depth-depth_ref)*10.);
 		float rim = min(max((diff-.001)*10., 0.), 1.);
 
 		vec2 delta = rim_depth/VIEWPORT_SIZE*depth;
-		vec2 depth_gradient = vec2(depth-texture(DEPTH_TEXTURE, SCREEN_UV+vec2(delta.x, 0.)).r, depth-texture(DEPTH_TEXTURE, SCREEN_UV+vec2(0., delta.y)).r);
+		vec2 depth_gradient = vec2(depth-scene_depth(SCREEN_UV+vec2(delta.x, 0.)), depth-scene_depth(SCREEN_UV+vec2(0., delta.y)));
 		depth_gradient *= vec2(1., -1.);
 
 		vec3 rim_normal = vec3(depth_gradient, 0.);
