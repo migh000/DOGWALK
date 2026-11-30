@@ -170,21 +170,24 @@ area's doc in the pull request, so the choice is recorded where the next crew re
   the screen to the pull request, and a *before* one if the screen existed. The merger does
   not merge it without an image in its description or a comment. You attach them yourself:
   take each shot with the project's own browser tool (Playwright, for example), open the PNG
-  and look at it (the screen under test, no token, key or sign-in page), then on GitLab attach
-  them from your worktree with `ee-crew picture <pull request> --state after --caption "<what
+  and look at it (the screen under test, no token, key or sign-in page), then attach them
+  from your worktree with `ee-crew picture <pull request> --state after --caption "<what
   the screen is and what to look at>" <after> [--state before --caption "<...>" <before>]`. Each
   picture gets its own `--state` (`before`, `after`, or `only` for a new screen) and `--caption`,
-  which says when the data is a fixture. It uploads each picture as your crew (PNG, JPEG, GIF or
-  WebP, at most 10 MB, at most 4) and adds it to the pull request's description under
+  which says when the data is a fixture. It stores each picture as your crew (PNG, JPEG, GIF or
+  WebP, at most 10 MB, at most 4): on GitLab as an upload of the project, on GitHub, which has no
+  upload, as a file `pr-<n>/<name>` of the repository's `factory/pictures` branch, linked at the
+  commit that wrote it (#541). It adds each to the pull request's description under
   "Screenshots" as `- **<state>**, <caption>: <picture>`, a "before" above its "after"; it
   refuses a file name the section already holds, and prints `OK picture: ...` and the
   pictures' lines. The AI review reads every picture and checks it against what the
   description claims (#500). An `ee-crew` older than that refuses `--state` as a file that does
   not exist: then attach with `ee-crew picture <pull request> <after> [<before>]` and write the
   state and the caption into each picture's line of the description yourself. Use no other upload command: the gateway refuses a file sent with `-F
-  file=@...`. Never commit a picture to a branch or link one from a commit (`/-/raw/<sha>/...`,
-  `/-/blob/...`): nobody sees it, and the merger counts only an upload of the pull request that
-  opens as an image. Never ask a person to attach a picture you took. When you cannot take a shot (the
+  file=@...`. Never commit a picture to your pull request's branch or link one from another
+  commit (`/-/raw/<sha>/...`, `/-/blob/...`, `/blob/<sha>/...`): nobody sees it, and the merger
+  counts only a picture that opens as an image and is an upload of the pull request, or on
+  GitHub a file of `factory/pictures` that `ee-crew picture` wrote. Never ask a person to attach a picture you took. When you cannot take a shot (the
   browser does not start) or `ee-crew picture` is refused, say so in one comment on the issue,
   quote the command and its answer word for word, and set `crew: needs human` at once.
 - A change to an area's behaviour updates that area's doc in the same pull request. The
@@ -263,8 +266,8 @@ area's doc in the pull request, so the choice is recorded where the next crew re
   `hold`, a screenshot is missing, the diff touches a gate path (`gate_paths` in
   `factory.yml`), or the tier is not merged alone. A gate path and such a tier need a
   person's approval; say in the body why the path had to change.
-- **On GitLab the merge result is tested too** (#240): when the target branch moved since your
-  workflow run ran, the merger runs the `repo-wide-merge` job again (the `repo_wide` tests on your
+- **The merge result is tested too** (#240, on GitHub #542): when the target branch moved since
+  your workflow run ran, the merger runs the `repo-wide-merge` job again (the `repo_wide` tests on your
   pull request merged into the target as it is now) and merges only when it passes there. When
   it fails, the merger's comment names the tests: fix them on your branch.
 - **The default branch is red** while an issue labelled `factory: main red` is open: the
@@ -272,10 +275,9 @@ area's doc in the pull request, so the choice is recorded where the next crew re
   red check your change did not cause; fixing the default branch is that issue's work, and it
   closes when the default branch is green again. In own mode that issue's `scope.label` counts
   though the merger, not a person, put it on (`merger` in `factory.yml`), so its fix is yours.
-  The fix keeps `Fixes #<that issue>` (that is what puts it in scope). On GitLab, when the push
-  closes the issue before the branch is green, the merger reopens the same issue instead of
-  opening a second one (#503); only its own "green again" closes it for good. On GitHub it still
-  opens a new issue for the same red.
+  The fix keeps `Fixes #<that issue>` (that is what puts it in scope). When the push closes the
+  issue before the branch is green, the merger reopens the same issue instead of opening a
+  second one (#503, on GitHub #543); only its own "green again" closes it for good.
 
 ### Review feedback
 

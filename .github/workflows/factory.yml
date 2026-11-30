@@ -175,6 +175,87 @@ jobs:
             cite=(--base "$BASE_SHA"); fi
           python3 "$FACTORY_DIR/factory/docs_gate.py" --root . --config factory.yml --baseline "$FACTORY_DIR/factory/docs-baseline.txt" ${cite[@]+"${cite[@]}"}
 
+  # #542, as #240 on GitLab: the repo_wide tests (the tests marked `repo_wide`) on this pull
+  # request merged into its base branch as the base is now. A test or a rule that reached the base
+  # after this branch's checks ran is checked before the merge. The merger merges only when the
+  # newest run of this job passed and its `factory-merge-base` notice (`<head> <base sha>`) names
+  # the base's current head. When the base moved, the merger re-runs this one job: a re-run keeps
+  # the event's commits, so the job fetches the base itself and merges it here rather than using
+  # the event's merge commit. A workflow without this job merges as before.
+  # It runs the pull request's code, so it has no `environment` and no secret, and the token is
+  # the workflow's read-only one, taken out of the checkout before any of that code runs. The
+  # tests run with workflow commands stopped, so their output cannot write the notice; afterwards
+  # each failed test is a `factory-merge-failed` error (GitHub keeps ten), which the merger names.
+  # Repository variables: FACTORY_REPO_WIDE_SETUP installs what the tests need (without it
+  # requirements-dev.txt, else pytest alone, in a virtual environment); FACTORY_REPO_WIDE_PATHS is
+  # where pytest looks (default: its own configuration). The test files are chosen as on GitLab
+  # (#301, #495).
+  repo-wide-merge:
+    name: repo-wide-merge
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: true   # git fetch of the base branch below; removed right after
+      - env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          FACTORY_REPO_WIDE_SETUP: ${{ vars.FACTORY_REPO_WIDE_SETUP }}
+          FACTORY_REPO_WIDE_PATHS: ${{ vars.FACTORY_REPO_WIDE_PATHS }}
+        run: |
+          set -euo pipefail
+          T="refs/remotes/origin/$BASE_REF"
+          git fetch --quiet origin "+refs/heads/$BASE_REF:$T"
+          # The checkout keeps its token under this server's address (github.com, GHE.com or an
+          # Enterprise Server): taken out before any of the pull request's code runs.
+          git config --local --unset-all "http.$GITHUB_SERVER_URL/.extraheader" || true
+          ! git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null ||
+            { echo "::error title=repo-wide-merge::the checkout's token is still in the git config"; exit 1; }
+          TARGET=$(git rev-parse "$T")
+          echo "::notice title=factory-merge-base::$HEAD_SHA $TARGET"
+          git -c user.name=factory -c user.email=factory@example.invalid merge --quiet --no-edit "$TARGET" ||
+            { echo "::error title=repo-wide-merge::${HEAD_SHA:0:8} does not merge cleanly into $BASE_REF at ${TARGET:0:8}"; exit 1; }
+          read -ra WHERE <<< "${FACTORY_REPO_WIDE_PATHS:-}"; [ "${#WHERE[@]}" -gt 0 ] || WHERE=("")
+          SELECTS=()
+          for P in "${WHERE[@]}"; do
+            MARKED=$(git ls-files -- $P | grep -v '^\.kcfactory/' |
+              grep -E '(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$' | tr '\n' '\0' | xargs -0 -r grep -l 'repo_wide' -- || true)
+            [ -n "$MARKED" ] || continue
+            if printf '%s\n' "$MARKED" | grep -qE '(^|/)conftest\.py$'; then SELECTS+=("$P")
+            else SELECTS+=("$(printf '%s\n' "$MARKED" | tr '\n' ' ')"); fi
+          done
+          if [ "${#SELECTS[@]}" = 0 ]; then
+            echo "repo-wide-merge: no test is marked repo_wide in this repository; nothing to run on the merge result"
+            exit 0
+          fi
+          # -I: not the checkout first on sys.path (a venv.py there would run before the stop).
+          python3 -I -m venv "$RUNNER_TEMP/repo-wide"
+          . "$RUNNER_TEMP/repo-wide/bin/activate"
+          STOP="$(python3 -I -c 'import os; print(os.urandom(16).hex())')"
+          echo "::stop-commands::$STOP"
+          if [ -n "${FACTORY_REPO_WIDE_SETUP:-}" ]; then sh -c "$FACTORY_REPO_WIDE_SETUP"
+          elif [ -f requirements-dev.txt ]; then python3 -m pip install -q --disable-pip-version-check -r requirements-dev.txt
+          else python3 -m pip install -q --disable-pip-version-check pytest; fi
+          LOG="$RUNNER_TEMP/repo-wide.log"; : > "$LOG"
+          rc=0
+          for SELECT in "${SELECTS[@]}"; do
+            root=(); [ -z "$SELECT" ] || root=(--rootdir "$PWD")
+            set +e
+            python3 -m pytest -q -rfEp -m repo_wide ${root[@]+"${root[@]}"} $SELECT 2>&1 | tee -a "$LOG"
+            r=${PIPESTATUS[0]}
+            set -e
+            if [ "$r" = 5 ]; then echo "repo-wide-merge: no repo_wide tests in ${SELECT:-this repository}"; r=0; fi
+            [ "$r" = 0 ] || rc=$r
+          done
+          echo "::$STOP::"
+          # No failed test is no match: grep's exit 1 must not end the step under pipefail. The ten
+          # are counted in awk, not with head, which would end awk early with a broken pipe.
+          { grep -oE '^(FAILED|ERROR) [^ ]+::[^ ]+' "$LOG" || true; } | cut -d' ' -f2 |
+            awk '!seen[$0]++ && n++ < 10 { print "::error title=factory-merge-failed::" $0 }'
+          exit "$rc"
+
   ai-review-a:
     name: ai-review-claude-opus-5-5
     needs: factory-tier
