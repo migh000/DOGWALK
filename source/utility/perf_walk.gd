@@ -52,6 +52,9 @@ func _process(delta: float) -> void:
 			# started under them: skip them, and press New Game only once they are gone.
 			Context.debug.skip_launch_logos = true
 			Context.debug.skip_intro = true
+			# The skipped intro and the autosave timer would write save slot 0 and replace the
+			# player's progress. Off for this session only: auto_save is not stored here.
+			Settings.auto_save = false
 			if get_tree().current_scene.find_child("LaunchLogos", true, false) != null:
 				return
 			if GameStatus.current_game_state == GameStatus.game_states.MAIN_MENU:
