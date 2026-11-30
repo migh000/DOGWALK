@@ -1,0 +1,11 @@
+{
+  "about": "Size cuts scripts/web/make-copy.sh applies to its throwaway copy of the checkout for the web build. The checkout itself is never changed.",
+  "texture_max_size": 1024,
+  "texture_globs": ["assets/**/*.png", "assets/**/*.jpg", "animations/**/*.png", "animations/**/*.jpg"],
+  "music_dirs": ["assets/music"],
+  "music_sample_rate": 32000,
+  "music_vorbis_quality": 1,
+  "drop_globs": ["**/*.ogv"],
+  "measure_dirs": ["assets", "animations"],
+  "max_ratio": 0.5
+}
