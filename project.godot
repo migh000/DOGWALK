@@ -45,6 +45,7 @@ SaveManager="*res://source/globals/save_manager.gd"
 ToppleManager="*res://source/globals/topple_manager.gd"
 WiggleManager="*res://source/globals/wiggle_manager.gd"
 Launch="*res://source/globals/launch.gd"
+PerfWalk="*res://source/utility/perf_walk.gd"
 
 [debug]
 
