@@ -83,12 +83,18 @@ Only after the person answered:
    design file changed. `ee-design push` publishes the current commit to `feature/<name>` as
    the person, and to no other branch.
 4. Record the steps, as JSON on standard input, with the path of the design file and one
-   entry per step (1 to 24 steps; a title is one line of plain text, 120 characters at most):
+   entry per step (1 to 24 steps; a title is one line of plain text, 120 characters at most).
+   Every step says what it comes after: `after` holds the numbers of the steps (counted from 1
+   in this list) that must be done before it starts, and `[]` when it waits for nothing. There
+   is no default order: if a step cannot start before another is done, it comes after it; if
+   it can, it does not, so steps that do not need each other start together. The hand-over
+   posts this order on the issue as a diagram, and the factory starts each step when the steps
+   it comes after are done:
 
        ee-design propose <<'EOF'
        {"design_path": "<designs folder>/<name>.md",
-        "parts": [{"title": "<step 1>", "summary": "<what it does and what is done when it is finished>"},
-                  {"title": "<step 2>", "summary": "..."}]}
+        "parts": [{"title": "<step 1>", "summary": "<what it does and what is done when it is finished>", "after": []},
+                  {"title": "<step 2>", "summary": "...", "after": [1]}]}
        EOF
 
 5. Tell the person, in plain text: the design is on `feature/<name>`, how many steps it has,
