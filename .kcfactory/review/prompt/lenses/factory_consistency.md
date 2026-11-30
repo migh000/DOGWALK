@@ -14,6 +14,13 @@ only the diff). A candidate, blocking with anchor `broken-contract`, is:
   differ in a rule, unless the merge request's description says why;
 - a new or changed rule with neither a test that checks it nor a line in `factory/schema.md`;
 - a change that contradicts a decision on record (an issue, `factory/schema.md`, a design in
-  `docs/designs/`) without naming that decision in the description.
+  `docs/designs/`) without naming that decision in the description;
+- a change of what the merger, the review, the tier job or an `ee-crew` command does on one code
+  host (a new or changed branch on the forge's kind: `gitlab`/`github`, `GitLab`/`GitHub`, a
+  `kind ==` test, a method of one forge class only, in `factory/`, `merger/`, `review/` or the
+  `ee-crew` code) that does not make the same change for the other code host, unless the
+  description has the line `Other code host: #<issue>` and the code says `GitLab only (#<issue>)`
+  or `GitHub only (#<issue>)` at the branch (`AGENTS.md`, "The merge request", #545): name the
+  branch's line and say which code host is left out.
 Wording, order and examples that differ while the rule is the same are not candidates. A
 candidate needs both places named, so the author can make them agree.

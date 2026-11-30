@@ -652,7 +652,11 @@ def target(env, job: str, transport=None):
     raise SystemExit("publish.py: not in GitLab CI or GitHub Actions (no CI_API_V4_URL / GITHUB_REPOSITORY)")
 
 
-FOLD = "<details><summary>Earlier round</summary>"
+# #520: the title says what the block holds and that a newer round exists, in fixed words. No
+# round number: it would be counted from the comments that exist, and a deleted one shifts it.
+FOLD = "<details><summary>Found in an earlier round — not the latest</summary>"
+# The title #505 folded under: a comment folded with it is folded already and keeps it.
+FOLDED_BEFORE = ("<details><summary>Earlier round</summary>",)
 
 
 def says(body: str, head: str) -> str | None:
@@ -698,7 +702,7 @@ def fold(body: str) -> str | None:
     """An earlier round's comment folded (#505): its marker and heading stay, the rest goes
     under one <details>. None when it is folded already. No word of it changes."""
     lines = body.rstrip("\n").split("\n")
-    if FOLD in lines or len(lines) <= 2:
+    if FOLD in lines or any(t in lines for t in FOLDED_BEFORE) or len(lines) <= 2:
         return None
     return "\n".join(lines[:2] + ["", FOLD, ""] + lines[2:] + ["", "</details>"]) + "\n"
 

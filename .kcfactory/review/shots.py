@@ -9,7 +9,9 @@ images the forge itself hosts are fetched:
   with the read token.
 - GitHub: `https://<forge host>/user-attachments/assets/<id>` with the token, and on
   github.com also `https://*.githubusercontent.com/...` (user-images, private-user-images)
-  without it.
+  without it; and a picture of the `factory/pictures` branch (#541), `https://<forge host>/
+  <owner>/<repo>/blob/<commit>/pr-<n>/<file>?raw=true` of this repository, through the
+  contents API with the token.
 
 Every other link is skipped. Redirects are followed by hand, at most three, https only, and the
 token is never sent after a redirect: GitHub sends attachments to signed storage URLs, and an
@@ -34,6 +36,12 @@ MAX_REDIRECTS = 3
 LINK = re.compile(r"!\[[^\]]{0,500}\]\(\s{0,100}<?([^)\s>]+)"
                   r"|<img\s[^>]{0,500}?\bsrc\s{0,100}=\s{0,100}[\"']([^\"']{1,2000})[\"']", re.I)
 GL_UPLOAD = re.compile(r"/uploads/([0-9a-f]{32})/([^/?#]+)\Z")
+# #541 (GitHub): a picture `ee-crew picture` wrote to the `factory/pictures` branch, linked at
+# its commit (`fcore.PICTURE_PATH`, the same shape): read through the contents API with the
+# token, as the file's raw bytes.
+GH_PICTURE = re.compile(r"/(?P<owner>[A-Za-z0-9-]{1,39})/(?P<repo>[A-Za-z0-9._-]{1,100})/blob/"
+                        r"(?P<sha>[0-9a-fA-F]{40})/(?P<path>pr-[1-9][0-9]{0,8}/[A-Za-z0-9._-]{1,100})\Z")
+GH_RAW = {"Accept": "application/vnd.github.raw"}
 MAGIC = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpg"), (b"GIF87a", "gif"), (b"GIF89a", "gif")]
 
 
@@ -79,6 +87,9 @@ def plan(forge, url: str) -> tuple[str, bool] | None:
     h = u.netloc.lower()
     if h == host and u.path.startswith("/user-attachments/assets/"):
         return url, True
+    m = GH_PICTURE.match(u.path) if h == host and u.query in ("raw=true", "raw=1") else None
+    if m and (m["owner"].lower(), m["repo"].lower()) == (forge.owner.lower(), forge.repo.lower()):
+        return f"{forge.http.api}{forge.r}/contents/{m['path']}?ref={m['sha'].lower()}", True
     if host == "github.com" and h.endswith(".githubusercontent.com"):
         return url, False
     return None
@@ -131,6 +142,8 @@ def download(forge, texts: list[str], out_dir: str, log: list, fetch=fetch,
             break
         target, with_token = p
         headers = _auth(forge) if with_token else {}
+        if with_token and forge.kind == "github" and "/contents/pr-" in target:
+            headers = {**headers, **GH_RAW}   # the file's bytes, not its JSON
         data, why = None, ""
         for _ in range(MAX_REDIRECTS + 1):
             try:
