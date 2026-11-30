@@ -39,6 +39,7 @@ The playable level, its lighting, and the environment art (sets, library pieces,
 - Light areas react to bodies on collision masks 3 and 4 and sit on layer 1; lights under a `LightArea` fade between their saved energy and `DIMMING_TARGET_FACTOR` over `FADE_TIME` seconds (`source/utility/light_area.gd`, `_ready`, `fade_light_energy`).
 - Leash anchor points are glTF nodes whose name contains `HLP-leash_point` (`addons/blender_studio_gltf_import/gltf_import_script.gd`, `process_leash_collision_points`).
 - Committed `.tres` materials under `assets/sets/` and `assets/lib/` take priority over glTF values on re-import (`docs/decisions.md`, linked below).
+- Every part of `world.tscn` is in exactly one zone of `scripts/web/zones.json`, the web build's zone map. A part is a top-level node, except `SE-world`, whose 16 imported children count instead (8 layers and sets, 8 empty `DELETE*` nodes). The zones, in fetch order: `hub` (start: `SE-hub`, `SL-world-utility`, the empty nodes, `Player`, the cameras and every other top-level node), `creek` (`SL-world-creek`, `SL-world-bridges`), `pond` (`SL-world-pond`, `SL-world-pond_ice_detection`), `fence` (`SE-fence`), `clearing` (`SE-clearing`). `Player` and the four nodes other areas find by name stay in `hub`. A new top-level node, or a node moved out of `hub`, fails `scripts/test.sh` (`tests/unit_tests_zones.tscn`).
 - `SE-hub` is not instanced by any scene (`git grep -n "SE-hub" -- '*.tscn' '*.gd'` finds only the hub set's own files).
 
 ## Easy to break
