@@ -9,7 +9,7 @@ forge:
   kind: gitlab                     # gitlab | github
   url: https://gitlab.example.com  # web address: gitlab.com, self-managed, github.com or GHE
   project: group/repo              # GitLab path with namespace, or GitHub owner/name
-  merge_method: merge              # GitHub only: merge | squash | rebase
+  merge_method: merge              # on GitHub: merge | squash | rebase (GitLab: the project's own method)
 
 default_branch: main
 
@@ -50,7 +50,7 @@ tiers:
     title: Fix
     label: "tier::1"
     checks: [check, e2e, factory-docs, ai-review]
-    automerge: true                # false until the tier test passes, or 20 clean approvals in a row (configure.md)
+    automerge: true                # the person's answer to "What merges alone" (configure.md step 4)
     triage: |
       The code contradicts DOCUMENTED behaviour, and the fix brings it back. Documented means a
       line in an area doc, the user docs, a test, or contributing/decisions.md; the triage
