@@ -52,3 +52,11 @@ Date: 2026-11-30
 
 - Why: steps of a design that change the game settings, the export presets or the release workflow each waited for an approval. `factory.yml` sets `designs.step_checks: [check, factory-docs, ai-review]`: a step into a `feature/*` branch merges on those checks with no approval, and only `factory.yml` and `docs/designs/` hold it. The feature's pull request into `main` keeps every rule and is the one approval.
 - Evidence: [#18](https://github.com/migh000/DOGWALK/issues/18), opened by the repository owner
+
+## The web build uses the Compatibility renderer, no threads and streamed sound
+
+Decided by: the repository owner (migh000)
+Date: 2026-11-30
+
+- Why: a browser runs only the Compatibility renderer, and the desktop must look and run as before, so only the web overrides `rendering/renderer/rendering_method` (`project.godot`, `rendering_method.web`). A build without threads runs on any static host, with no cross-origin isolation headers (`export_presets.cfg`, `Web`, `variant/thread_support=false`). The pause menu's low-pass needs audio effects, which the web's default sample playback lacks, so the web plays sound as streams (`project.godot`, `default_playback_type.web=0`).
+- Evidence: [the web-build design, "Decisions" 1, 5 and 7](designs/2026-11-30-web-build.md#decisions), [handed over to the factory by the repository owner on #16](https://github.com/migh000/DOGWALK/issues/16#issuecomment-7287771168)

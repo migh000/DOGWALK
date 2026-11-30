@@ -23,6 +23,7 @@ at it, or put it on `PATH` as `godot`. The import, the checks and the builds run
 | Unit tests only | `scripts/test.sh` | about 5 s |
 | Start the game | `godot --path .` | - |
 | Linux build (needs the 4.4.1 export templates) | `godot --headless --path . --export-release Linux <out>/dogwalk.x86_64` | about 1 min after import |
+| Web build (needs the 4.4.1 web export templates): `index.html`, `index.js`, `index.wasm`, `index.pck` in `<out>` | `scripts/build-web.sh <out>` | about 2 min after import |
 | Version of a build that is not a release | `scripts/version.sh` (prints it), `scripts/version.sh --write` (also writes it into `config/version`; do not commit that) | under 1 s |
 | Release: Linux, Windows and macOS builds on a GitHub Release | Actions, workflow `release`, Run workflow on `main`, pick `bump` (`patch`, `minor` or `major`); or `gh workflow run release --ref main -f bump=patch` | about 20-30 min |
 
