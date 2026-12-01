@@ -26,7 +26,7 @@ at it, or put it on `PATH` as `godot`. The import, the checks and the builds run
 | Web build (needs the 4.4.1 web export templates): `index.html`, `index.js`, `index.wasm`, `index.pck` in `<out>` | `scripts/build-web.sh <out>` | about 2 min after import |
 | Web frame rate (needs `python3 -m pip install playwright` and `python3 -m playwright install chromium`): walks a fixed path in headless Chrome and writes `perf.json` | `scripts/web-perf.sh <out> [--limit-ms 25]`; exits 2 when the p99 frame time is above the limit | about 1 min plus loading |
 | Version of a build that is not a release | `scripts/version.sh` (prints it), `scripts/version.sh --write` (also writes it into `config/version`; do not commit that) | under 1 s |
-| Release: Linux, Windows and macOS builds on a GitHub Release | Actions, workflow `release`, Run workflow on `main`, pick `bump` (`patch`, `minor` or `major`); or `gh workflow run release --ref main -f bump=patch` | about 20-30 min |
+| Release: Linux, Windows, macOS and web builds on a GitHub Release | Actions, workflow `release`, Run workflow on `main`, pick `bump` (`patch`, `minor` or `major`); or `gh workflow run release --ref main -f bump=patch` | about 30-45 min |
 
 Known output:
 
@@ -46,9 +46,10 @@ on every pull request.
 
 A release's version is its git tag, `vMAJOR.MINOR.PATCH`. The `release`
 workflow (`.github/workflows/release.yml`) raises the highest `v*` tag by
-`bump`, builds the three presets, and only when all three built tags the
-commit and publishes the release with `dogwalk-<version>-linux.zip`,
-`dogwalk-<version>-windows.zip`, `dogwalk-<version>-macos.zip` and
-`SHA256SUMS`. Pushing a `v*` tag yourself builds and publishes that tag. Every
-push to `main` builds Linux only, as a workflow artifact kept 7 days, with the
-commit hash as its version. The first run needs a `v1.0.1` tag on `main`.
+`bump`, builds the three presets and the web build, and only when all four
+built tags the commit and publishes the release with
+`dogwalk-<version>-linux.zip`, `dogwalk-<version>-windows.zip`,
+`dogwalk-<version>-macos.zip`, `dogwalk-<version>-web.zip` and `SHA256SUMS`.
+Pushing a `v*` tag yourself builds and publishes that tag. Every push to `main`
+builds Linux and the web version, as workflow artifacts kept 7 days, with the
+commit hash as their version. The first run needs a `v1.0.1` tag on `main`.
