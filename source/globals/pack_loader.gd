@@ -101,6 +101,19 @@ func _retry(reason: String) -> void:
 	_next()
 
 
+var _last_progress := -1
+
+
+## Reports the bytes of the pack being fetched as they arrive, not only when it is mounted.
+func _process(_delta: float) -> void:
+	if _http == null or _queue.is_empty():
+		return
+	var now := _done_bytes + maxi(_http.get_downloaded_bytes(), 0)
+	if now != _last_progress:
+		_last_progress = now
+		progress.emit(now, _total_bytes)
+
+
 func _check_ready() -> void:
 	if _ready_sent:
 		return
