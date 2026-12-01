@@ -62,6 +62,9 @@ func start():
 	# screen, while the outro filler clip plays on. Elsewhere there is no loader to wait for.
 	var loader := PackLoader.pending(get_tree(), LATE_PACK)
 	if loader != null:
+		# Hide the main menu first, as below: its Credits button must not start a second credits
+		# sequence while this one waits.
+		Context.menu_ui.main_menu.hide()
 		await wait_for_late_pack(loader)
 	use_late_pack()
 	
