@@ -23,7 +23,9 @@ const HINT_TEXT := "This area is still loading..."
 @export var zone := ""
 ## The zone's scene, res://web/zones/<zone>.tscn.
 @export var scene_path := ""
-## The zone's bounds in the world's space.
+## The zone's bounds in the world's space. Empty bounds: no fence and no hint. The web build
+## leaves them empty for now: the zones overlap the start area until #37 cuts them by
+## position.
 @export var bounds := AABB()
 
 var fence: StaticBody3D
@@ -32,10 +34,12 @@ var _hint_label: Label
 var _queue: Array = []
 var _filling := false
 var _touching := 0
+var _frames := 0
 
 
 func _ready() -> void:
-	_make_fence()
+	if bounds.has_volume():
+		_make_fence()
 	var loader := get_tree().root.get_node_or_null("PackLoader")
 	if loader == null:
 		return
@@ -90,7 +94,8 @@ func _make_fence() -> void:
 
 func _set_touching(step: int) -> void:
 	_touching = maxi(_touching + step, 0)
-	_hint_label.visible = _touching > 0 and fence != null
+	if _hint_label:
+		_hint_label.visible = _touching > 0 and fence != null
 
 
 ## Adds the zone's scene to the world, SLICE nodes per frame; the fence goes at the end.
@@ -123,6 +128,7 @@ func _flatten(node: Node, parent: Node) -> void:
 func _process(_delta: float) -> void:
 	if not _filling:
 		return
+	_frames += 1
 	var n := 0
 	while n < SLICE and not _queue.is_empty():
 		var item: Array = _queue.pop_front()
@@ -130,8 +136,10 @@ func _process(_delta: float) -> void:
 		n += 1
 	if _queue.is_empty():
 		_filling = false
-		fence.queue_free()
-		fence = null
-		_hint_label.visible = false
-		_hint_area.queue_free()
+		if fence:
+			fence.queue_free()
+			fence = null
+			_hint_label.visible = false
+			_hint_area.queue_free()
+		print("zone %s: in the world, %d frames" % [zone, _frames])
 		filled.emit()

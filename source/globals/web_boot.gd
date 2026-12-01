@@ -7,8 +7,6 @@ extends Control
 
 const GAME := "res://game.tscn"
 const MANIFEST := "packs.json"
-## The packs the game needs before it starts, besides what they need themselves.
-const BEFORE_PLAY: PackedStringArray = ["start", "shared"]
 
 @onready var status: Label = %Status
 
@@ -49,7 +47,11 @@ func _start(manifest: Array, base: String) -> void:
 	var needs := {}
 	for entry in manifest:
 		needs[entry["name"]] = entry.get("needs", [])
-	var todo: Array = Array(BEFORE_PLAY)
+	# The packs the game needs before it starts (`before_play` in packs.json), and what they need.
+	var todo: Array = []
+	for entry in manifest:
+		if entry.get("before_play", false):
+			todo.append(entry["name"])
 	while not todo.is_empty():
 		var n: String = todo.pop_back()
 		if before.has(n) or not needs.has(n):

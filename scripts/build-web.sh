@@ -7,7 +7,7 @@
 #    and the web overrides in project.godot) from the copy.
 # 4. Cuts the exported pack into the packs of the plan and writes packs.json, the list of
 #    packs in download order (scripts/web/split-pck.py). Fails when a file is in two packs or
-#    a size limit is broken (LIMITS in split-pck.py: 30 MB boot pack, 110 MB before play,
+#    a size limit is broken (LIMITS in split-pck.py: 30 MB boot pack, 115 MB before play,
 #    250 MB in total for now; #37 brings them back to the design's 10, 40 and 200 MB).
 # OUT then holds index.html, index.js, index.wasm, index.pck (the boot pack), one .pck per
 # other pack and packs.json. Needs Godot 4.4.1 and its export templates

@@ -17,12 +17,13 @@ extends SceneTree
 #    shared: what two or more zones need that boot and start do not hold;
 #    one pack per zone: what is left of that zone's needs.
 #    Writes {"order": [pack names], "packs": {name: [res paths]}, "needs": {name: [packs it
-#    needs mounted first]}} as JSON.
+#    needs mounted first]}, "before_play": [pack names]} as JSON.
 #    A file the plan does not name goes to the `rest` pack (scripts/web/split-pck.py).
 
 const MAP_PATH := "res://scripts/web/zones.json"
 const ZONE_DIR := "res://web/zones"
 const STUB_PREFIX := "ZoneStub_"
+const STUB_SCRIPT := preload("res://source/levels/zone_stub.gd")
 
 var _deps_cache := {}
 # The scenes a split node was made from (the SE-world model). The cut copies their parts out,
@@ -187,6 +188,12 @@ func _cut(map: Dictionary) -> Dictionary:
 		if zone["name"] != start:
 			var stub := Node3D.new()
 			stub.name = STUB_PREFIX + zone["name"]
+			# Fills the zone in when its pack is mounted (source/levels/zone_stub.gd). No fence
+			# for now (bounds left empty): the zones overlap the start area until #37 cuts
+			# them by position (the owner's choice on #26).
+			stub.set_script(STUB_SCRIPT)
+			stub.set("zone", zone["name"])
+			stub.set("scene_path", "%s/%s.tscn" % [ZONE_DIR, zone["name"]])
 			world.add_child(stub)
 			stub.owner = world
 	var ok := _save(world, world_path)
@@ -352,4 +359,10 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 		needs_packs[name] = list
 	for name in packs:
 		packs[name].sort()
-	return {"order": order, "packs": packs, "needs": needs_packs}
+	# The packs the game needs before it starts: start, shared and the zones the map names
+	# in `before_play` (the zones that hold ground the dogs walk on, #26).
+	var before_play: Array[String] = ["start", "shared"]
+	for z in map.get("before_play", []):
+		if packs.has(z):
+			before_play.append(z)
+	return {"order": order, "packs": packs, "needs": needs_packs, "before_play": before_play}
