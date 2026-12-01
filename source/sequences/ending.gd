@@ -124,7 +124,7 @@ func init_character_transforms():
 func approach_ending_camera():
 	var lerp_rate = 1. * get_process_delta_time()
 	Context.camera.global_transform = lerp(Context.camera.global_transform, ending_camera.global_transform, lerp_rate)
-	Context.camera.camera3D.fov = lerp(Context.camera.camera3D.fov, ending_camera.fov, lerp_rate)
+	Context.camera.view_fov = lerp(Context.camera.view_fov, ending_camera.fov, lerp_rate)
 
 
 ## sequence logic

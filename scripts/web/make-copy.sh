@@ -4,7 +4,8 @@
 # Copies the tracked files of this checkout to DEST (a new temp folder when left out;
 # DEST must be outside the checkout and must not exist yet), then applies the cuts in
 # scripts/web/profile.json to the copy only:
-#   - images larger than texture_max_size px on a side are downscaled (Godot's Image),
+#   - images larger than texture_max_size px on a side are downscaled (Godot's Image), except
+#     an image imported as anything but a plain 2D texture (a 3D LUT, an array),
 #   - music under music_dirs is re-coded as Vorbis at a lower sample rate (ffmpeg),
 #   - files matching drop_globs are removed (none today: the credits script preloads its video).
 # Prints the asset size (measure_dirs) of the checkout and of the copy, and fails when
@@ -59,7 +60,16 @@ def files(globs):
     for g in globs:
         out.update(p for p in dest.glob(g) if p.is_file())
     return sorted(out)
-(work / "images").write_text("".join(f"{p}\n" for p in files(profile["texture_globs"])))
+def plain_texture(p):
+    # Only a plain 2D texture is downscaled. A 3D texture or a texture array is a strip of
+    # slices (the 33x33x33 colour LUT, 1089x33 px): resizing it breaks the slices (#43).
+    imp = pathlib.Path(str(p) + ".import")
+    return not imp.exists() or 'importer="texture"' in imp.read_text()
+images = files(profile["texture_globs"])
+kept = [p for p in images if not plain_texture(p)]
+(work / "images").write_text("".join(f"{p}\n" for p in images if plain_texture(p)))
+for p in kept:
+    print(f"resize: kept {p.relative_to(dest)} as it is (not a plain 2D texture)")
 music = sorted(p for d in profile["music_dirs"] for p in (dest / d).rglob("*.ogg"))
 (work / "music").write_text("".join(f"{p}\n" for p in music))
 (work / "drop").write_text("".join(f"{p}\n" for p in files(profile["drop_globs"])))
