@@ -203,7 +203,9 @@ static func web_3d_scale(size: Vector2i) -> float:
 
 func fit_web_3d_scale() -> void:
 	var viewport := get_viewport()
-	var size := Vector2i(viewport.get_visible_rect().size)
+	# The window's real pixels: under canvas_items stretch the visible rect is the 2D layout
+	# size (about 1920x1080), not what the 3D draws.
+	var size := get_window().size
 	viewport.scaling_3d_scale = web_3d_scale(size)
 	print("settings: web view %dx%d, 3D scale %.2f" % [size.x, size.y, viewport.scaling_3d_scale])
 
