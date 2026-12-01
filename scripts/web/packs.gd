@@ -76,7 +76,7 @@ func _add_mount(plan: Dictionary) -> bool:
 	var path := "res://web/mount_packs.gd"
 	var src := "extends Node\n" \
 		+ "# Written by scripts/web/packs.gd in the web build's copy only.\n" \
-		+ "const PACKS := %s\n\n" % var_to_str(names) \
+		+ "const PACKS := %s\n\n" % JSON.stringify(names) \
 		+ "func _init() -> void:\n" \
 		+ "\tif not OS.has_feature(\"web\"):\n" \
 		+ "\t\treturn\n" \
@@ -291,8 +291,16 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 	var boot_roots: Array[String] = [main_scene]
 	for prop in ProjectSettings.get_property_list():
 		var key: String = prop["name"]
+		var value = ProjectSettings.get_setting(key)
 		if key.begins_with("autoload/"):
-			boot_roots.append(String(ProjectSettings.get_setting(key)).trim_prefix("*"))
+			boot_roots.append(String(value).trim_prefix("*"))
+		elif value is String and (value.begins_with("res://") or value.begins_with("uid://")):
+			# A file a project setting names (the mouse cursor, the boot splash) is read at start.
+			var p: String = value
+			if p.begins_with("uid://") and ResourceUID.has_id(ResourceUID.text_to_id(p)):
+				p = ResourceUID.get_id_path(ResourceUID.text_to_id(p))
+			if p != main_scene and p.begins_with("res://") and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
+				boot_roots.append(p)
 
 	var stop_world := {world_path: true}
 	var boot := {}
