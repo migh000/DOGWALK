@@ -23,7 +23,7 @@ at it, or put it on `PATH` as `godot`. The import, the checks and the builds run
 | Unit tests only | `scripts/test.sh` | about 5 s |
 | Start the game | `godot --path .` | - |
 | Linux build (needs the 4.4.1 export templates) | `godot --headless --path . --export-release Linux <out>/dogwalk.x86_64` | about 1 min after import |
-| Web build (needs the 4.4.1 web export templates): `index.html`, `index.js`, `index.wasm`, `index.pck` in `<out>` | `scripts/build-web.sh <out>` | about 2 min after import |
+| Web build (needs the 4.4.1 web export templates, ffmpeg and python3): `index.html`, `index.js`, `index.wasm`, the packs (`index.pck` first, then `start.pck`, `shared.pck`, one per zone, `rest.pck`) and `packs.json` in `<out>`; serve the whole folder | `scripts/build-web.sh <out>` | about 30 min, most of it the import of its copy |
 | Web frame rate (needs `python3 -m pip install playwright` and `python3 -m playwright install chromium`): walks a fixed path in headless Chrome and writes `perf.json` | `scripts/web-perf.sh <out> [--limit-ms 25]`; exits 2 when the p99 frame time is above the limit | about 1 min plus loading |
 | Version of a build that is not a release | `scripts/version.sh` (prints it), `scripts/version.sh --write` (also writes it into `config/version`; do not commit that) | under 1 s |
 | Release: Linux, Windows and macOS builds on a GitHub Release | Actions, workflow `release`, Run workflow on `main`, pick `bump` (`patch`, `minor` or `major`); or `gh workflow run release --ref main -f bump=patch` | about 20-30 min |
