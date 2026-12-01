@@ -270,6 +270,8 @@ func _deps(path: String) -> PackedStringArray:
 		if p.begins_with("uid://"):
 			var id := ResourceUID.text_to_id(p)
 			p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
+		if p.get_extension() == "ogv":
+			continue  # a video goes to the last pack, `rest` (its own late pack is step 8, #27)
 		if p.begins_with("res://") and FileAccess.file_exists(p):
 			out.append(p)
 	if path.ends_with(".gd"):
@@ -277,7 +279,7 @@ func _deps(path: String) -> PackedStringArray:
 		var re := RegEx.create_from_string("\"(res://[^\"]+)\"")
 		for m in re.search_all(FileAccess.get_file_as_string(path)):
 			var p := m.get_string(1)
-			if FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import"):
+			if p.get_extension() != "ogv" and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
 				out.append(p)
 	_deps_cache[path] = out
 	return out

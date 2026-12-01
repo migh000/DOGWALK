@@ -6,7 +6,7 @@
 # scripts/web/profile.json to the copy only:
 #   - images larger than texture_max_size px on a side are downscaled (Godot's Image),
 #   - music under music_dirs is re-coded as Vorbis at a lower sample rate (ffmpeg),
-#   - files matching drop_globs (the videos) are removed.
+#   - files matching drop_globs are removed (none today: the credits script preloads its video).
 # Prints the asset size (measure_dirs) of the checkout and of the copy, and fails when
 # the copy is larger than max_ratio of the checkout or when the checkout changed.
 # Needs Godot 4.4.1 (GODOT, or godot on PATH), ffmpeg (FFMPEG, or ffmpeg on PATH)
@@ -127,7 +127,7 @@ while IFS= read -r f; do
 done <"$work/music"
 echo "music: $n files re-coded at $RATE Hz, Vorbis quality $QUALITY"
 
-# 5. Drop the videos.
+# 5. Drop the files matching drop_globs.
 n=0
 while IFS= read -r f; do
 	rm -f "$f"

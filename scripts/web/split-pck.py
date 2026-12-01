@@ -23,13 +23,14 @@ import sys
 
 MB = 1024 * 1024
 # The size limits. The design's are 10 MB boot, 40 MB before play and 200 MB in total
-# (docs/designs/2026-11-30-web-build.md, "How the build makes it"). The owner raised the first
-# two for now on #24 (2026-11-30), until the hub is cut into smaller zones and the music
-# leaves the boot pack.
+# (docs/designs/2026-11-30-web-build.md, "How the build makes it"). The owner raised them for
+# now on #24 (2026-11-30 and 2026-12-01): boot 15 MB, before play 110 MB, and the total to fit
+# 512 px textures plus the credits video (81 MB), which the game needs to start. #37 brings
+# them back down.
 LIMITS = [
     ("boot pack", ["boot"], 15 * MB),
-    ("before play (boot, start, shared)", ["boot", "start", "shared"], 100 * MB),
-    ("all packs", None, 200 * MB),
+    ("before play (boot, start, shared)", ["boot", "start", "shared"], 110 * MB),
+    ("all packs", None, 250 * MB),
 ]
 MAGIC = b"GDPC"
 HEADER = struct.Struct("<4sIIIIIQ")  # magic, format, major, minor, patch, flags, file base
