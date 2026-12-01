@@ -16,9 +16,9 @@ You need Godot 4.4.1 (official build). Point `GODOT` at it, or put it on `PATH` 
 | Web build (needs 4.4.1 web export templates, ffmpeg) | `scripts/build-web.sh <out>` | about 30 min, most of it the copy's import |
 | Web frame rate (needs python3 `playwright` and its Chromium) | `scripts/web-perf.sh <out> [--limit-ms 25]`: writes `perf.json`, exits 2 when p99 is above the limit | about 1 min plus loading; headless numbers are software drawing |
 | Build version (hash, `-dirty` on a changed tree) | `scripts/version.sh`; `--write` also writes `config/version` in the working copy, never commit it | under 1 s |
-| Release (owner, on `main`) | `gh workflow run release --ref main -f bump=patch` (`patch`, `minor` or `major`) | about 20-30 min |
+| Release (owner, on `main`): Linux, Windows, macOS and web zips | `gh workflow run release --ref main -f bump=patch` (`patch`, `minor` or `major`) | about 30-45 min, the web build is the longest |
 
-CI runs `scripts/import.sh` and `scripts/check.sh` on every pull request (`.github/workflows/ci.yml`). `.github/workflows/release.yml` builds releases and, on every push to `main`, a Linux artifact.
+CI runs `scripts/import.sh` and `scripts/check.sh` on every pull request (`.github/workflows/ci.yml`). `.github/workflows/release.yml` builds releases and, on every push to `main`, a Linux and a web artifact.
 
 Known output:
 
