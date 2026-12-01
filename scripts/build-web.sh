@@ -12,7 +12,8 @@
 # OUT then holds index.html, index.js, index.wasm, index.pck (the boot pack), one .pck per
 # other pack and packs.json. Needs Godot 4.4.1 and its export templates
 # (web_nothreads_release.zip), ffmpeg and python3, like make-copy.sh. Takes about half an
-# hour, most of it the copy's import. Changes no tracked file; fails when a tracked file
+# hour, most of it the copy's import. OUT must be empty or new (exit 2 otherwise), so no
+# file of anyone else's is replaced. Changes no tracked file; fails when a tracked file
 # changed.
 set -euo pipefail
 if [ $# -ne 1 ] || [ -z "$1" ]; then
@@ -20,6 +21,10 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
 	exit 2
 fi
 mkdir -p "$1"
+if [ -n "$(ls -A "$1")" ]; then
+	echo "FAIL: $1 is not empty; give an empty or new folder (the build replaces the .pck files in it)" >&2
+	exit 2
+fi
 out=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 root=$(pwd)
