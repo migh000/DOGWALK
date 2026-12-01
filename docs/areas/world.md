@@ -39,6 +39,8 @@ The playable level, its lighting, and the environment art (sets, library pieces,
 - Light areas react to bodies on collision masks 3 and 4 and sit on layer 1; lights under a `LightArea` fade between their saved energy and `DIMMING_TARGET_FACTOR` over `FADE_TIME` seconds (`source/utility/light_area.gd`, `_ready`, `fade_light_energy`).
 - Leash anchor points are glTF nodes whose name contains `HLP-leash_point` (`addons/blender_studio_gltf_import/gltf_import_script.gd`, `process_leash_collision_points`).
 - Committed `.tres` materials under `assets/sets/` and `assets/lib/` take priority over glTF values on re-import (`docs/decisions.md`, linked below).
+- Every part of `world.tscn` is in exactly one zone of `scripts/web/zones.json`, the web build's zone map. A part is a top-level node, except `SE-world`, whose 16 imported children count instead (8 layers and sets, 8 empty `DELETE*` nodes). The zones, in fetch order: `hub` (start: `SE-hub`, `SL-world-utility`, the empty nodes, `Player`, the cameras and every other top-level node), `creek` (`SL-world-creek`, `SL-world-bridges`), `pond` (`SL-world-pond`, `SL-world-pond_ice_detection`), `fence` (`SE-fence`), `clearing` (`SE-clearing`). `Player` and the four nodes other areas find by name stay in `hub`. A new top-level node, or a node moved out of `hub`, fails `scripts/test.sh` (`tests/unit_tests_zones.tscn`).
+- In the web build the small `world.tscn` holds a `ZoneStub_<zone>` node per zone but `hub` (`source/levels/zone_stub.gd`, set by `scripts/web/packs.gd` in the build's copy only). When the zone's pack is mounted, the stub adds `res://web/zones/<zone>.tscn` to the world, at most 8 nodes per frame (`SLICE`); a node with a script comes with its whole subtree. The stub can put a fence on the Walls layer (layer 7) over the zone's `bounds`, with a "still loading" hint; the web build gives no zone bounds for now, because the zones overlap the start area, so `fence` and `clearing`, which hold ground, are fetched before play instead (`before_play` in `scripts/web/zones.json`, the owner's choice on #26; fences return with #37).
 - `SE-hub` is not instanced by any scene (`git grep -n "SE-hub" -- '*.tscn' '*.gd'` finds only the hub set's own files).
 
 ## Easy to break
@@ -52,8 +54,9 @@ The playable level, its lighting, and the environment art (sets, library pieces,
 
 ## How to check a change
 
+- `tests/unit_tests_zone_stub.tscn` (run by `scripts/test.sh`): the fence blocks before the zone's pack is mounted, no frame adds more than 8 nodes, and the fence is gone at the end.
 - `scripts/import.sh`: imports assets, fails on more than 6 import errors (about 1 min after the first import). Run it for any change under `assets/`.
-- `scripts/check.sh`: runs the unit tests and fails if the import changed a tracked file (about 5 s). The only unit test is `tests/unit_tests_value_slicer.tscn`, which covers `source/utility/value_slicer.gd`. No test covers this area (`ls tests/`).
+- `scripts/check.sh`: runs the unit tests and fails if the import changed a tracked file (about 5 s). Only the zone map (`tests/unit_tests_zones.tscn`) and the zone stub (above) have tests in this area (`ls tests/`).
 - By hand: `godot --path .` starts `game.tscn`. Check that the menu camera shows the world, the lights fade when you walk between the clearing and the forest, bridges and the pond look right, and the ending camera view matches the world. For a single level scene, open it in the editor and run it with F6.
 
 ## Decisions

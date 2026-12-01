@@ -7,7 +7,7 @@ The 2D and 3D screens the player sees outside the world: launch logos, main menu
 - `source/user_interface/menus/menu_ui.tscn`, `source/user_interface/menus/menu_ui.gd`: `MenuUI`, a `SubViewportContainer` that holds the main menu and pause menu and registers itself as `Context.menu_ui`.
 - `source/user_interface/menus/main_menu.gd`: main menu states (`MAIN`, `SETTINGS`), new game / continue / settings / quit buttons, the fade into gameplay.
 - `source/user_interface/menus/pause.gd`: pause menu, toggled by the `Pause` input action; save, load, back to main menu, quit.
-- `source/user_interface/menus/settings_menu.gd`: tabbed settings screen shared by the main and pause menus. The Graphics tab has Window, Resolution, Shadow Quality, Depth of Field, Anti-Aliasing and V-Sync (`source/user_interface/menus/settings_menu.tscn`, `VBoxContainerGraphicsSettings`).
+- `source/user_interface/menus/settings_menu.gd`: tabbed settings screen shared by the main and pause menus. The Graphics tab has Window, Resolution, Shadow Quality, Depth of Field, Anti-Aliasing and V-Sync (`source/user_interface/menus/settings_menu.tscn`, `VBoxContainerGraphicsSettings`). In the web build Window and Resolution are hidden, and focus starts on Shadow Quality: the browser owns the window ([globals](globals.md), "Must stay true"; `settings_menu.gd`, `_ready`).
 - `source/user_interface/menus/menu_theme.tres`: theme used by the menus and by the credits scenes.
 - `source/user_interface/menus/label.gd`, `source/user_interface/menus/support_button.gd`: scaled `Label`, and the Blender Studio support button.
 - `source/user_interface/launch_logos.gd`, `source/user_interface/launch_logos.tscn`: startup logo animation.

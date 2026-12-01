@@ -78,7 +78,13 @@ var resolutions := [
 func _ready() -> void:
 	print(OS.get_data_dir())
 	active_tab = graphics_tab
-	resolution_setting.grab_focus()
+	if Settings.on_web:
+		# The browser owns the window: these two settings do nothing on the web (Settings).
+		window_mode_setting.get_parent().get_parent().hide()
+		resolution_setting.get_parent().get_parent().hide()
+		shadow_quality_setting.grab_focus()
+	else:
+		resolution_setting.grab_focus()
 	
 	Context.background_elements_ui.settings.show()
 	Context.background_elements_ui.settings.modulate = Color(1,1,1,1)
@@ -129,7 +135,10 @@ func replace_icons_based_on_input_mode(mode):
 func tab_change_grab_focus():
 	if not Settings.settings_dict[active_tab.name]:
 		return
-	settings_nodes[Settings.settings_dict[active_tab.name][0]].grab_focus()
+	for setting in Settings.settings_dict[active_tab.name]:
+		if settings_nodes[setting].is_visible_in_tree():
+			settings_nodes[setting].grab_focus()
+			return
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):

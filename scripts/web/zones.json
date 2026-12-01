@@ -1,0 +1,67 @@
+{
+  "about": "Which zone each part of world.tscn belongs to, for the web build's packs. A part is a top-level node of the world, except SE-world, whose children are the parts instead (split). Zones are listed in fetch order: the start zone first, then by distance from it, nearest first. Kept true by tests/unit_tests_zones.tscn. before_play: the zones whose packs the web build fetches before the game starts, because they hold ground the dogs walk on (#26).",
+  "scene": "res://source/levels/world.tscn",
+  "split": {
+    "SE-world": "SE-world/SE-world-IMPORT"
+  },
+  "start": "hub",
+  "before_play": ["fence", "clearing"],
+  "named": ["Player", "MenuCamera", "EndingCamera", "CameraMagnetZone_branch", "CameraMagnetZone_leash_point"],
+  "zones": [
+    {
+      "name": "hub",
+      "parts": [
+        "SE-world/SE-world-IMPORT/SE-hub",
+        "SE-world/SE-world-IMPORT/SL-world-utility",
+        "SE-world/SE-world-IMPORT/DELETE",
+        "SE-world/SE-world-IMPORT/DELETE2",
+        "SE-world/SE-world-IMPORT/DELETE3",
+        "SE-world/SE-world-IMPORT/DELETE4",
+        "SE-world/SE-world-IMPORT/DELETE5",
+        "SE-world/SE-world-IMPORT/DELETE6",
+        "SE-world/SE-world-IMPORT/DELETE7",
+        "SE-world/SE-world-IMPORT/DELETE8",
+        "WorldEnvironment",
+        "Player",
+        "MenuCamera",
+        "EndingCamera",
+        "SFXManager",
+        "PR-logo",
+        "Items",
+        "MagnetZones",
+        "ItemHintSounds",
+        "MapHintSounds",
+        "MusicZones",
+        "EnvironmentSounds",
+        "birds",
+        "PondFish"
+      ]
+    },
+    {
+      "name": "creek",
+      "parts": [
+        "SE-world/SE-world-IMPORT/SL-world-creek",
+        "SE-world/SE-world-IMPORT/SL-world-bridges"
+      ]
+    },
+    {
+      "name": "pond",
+      "parts": [
+        "SE-world/SE-world-IMPORT/SL-world-pond",
+        "SE-world/SE-world-IMPORT/SL-world-pond_ice_detection"
+      ]
+    },
+    {
+      "name": "fence",
+      "parts": [
+        "SE-world/SE-world-IMPORT/SE-fence"
+      ]
+    },
+    {
+      "name": "clearing",
+      "parts": [
+        "SE-world/SE-world-IMPORT/SE-clearing"
+      ]
+    }
+  ]
+}

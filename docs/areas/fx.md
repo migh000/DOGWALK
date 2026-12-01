@@ -34,6 +34,8 @@ Visual effects that react to the dogs (footprints, snow trails and puffs, ice tr
 - `SnowInteraction.entity` must have `terrain_detector` and `velocity`; `snow_trail.gd` reads `main_interaction.entity` in `_ready`, so the parent `SnowInteraction` must have `entity` set before the trail node is ready (`source/fx/snow_fx/snow_trail.gd`, `_ready`; `source/entities/player_entities/chocomel.tscn` sets `entity` on each instance).
 - Shader include paths are relative (`#include "./noise.gdshaderinc"`), so the `.gdshaderinc` files stay in `source/shaders/` next to the shaders that include them (`source/shaders/paper-default.gdshader`).
 - Material files reference shaders by path and uid, so moving or renaming a shader file breaks every material that uses it (`assets/lib/trees/pine_tree.tres`, `ext_resource` line for `paper-default.gdshader`).
+- Every shader compiles under both renderers: Forward+ on the desktop and Compatibility in the web build. `scripts/shader-check.sh` checks the Compatibility side (`scripts/shader_check.gd`).
+- `paper-default.gdshader` reads the depth texture only through its function `scene_depth`. Under Forward+ it returns the depth (1 at the near plane). Under Compatibility it returns 1 everywhere, so the edge rim (`fake_depth`) is off in the browser: Godot 4.4.1's web renderer fails to compile a paper-default surface that reads the depth texture ("'depth_buffer' : undeclared identifier"), and the surface is then not drawn (`source/shaders/paper-default.gdshader`, `scene_depth`). `scripts/shader-check.sh` does not catch that error, because it does not run the browser's GLSL compiler.
 
 ## Easy to break
 
@@ -51,6 +53,7 @@ Visual effects that react to the dogs (footprints, snow trails and puffs, ice tr
 - By hand in `godot --path .`: start the game, walk both dogs over snow (trail pieces and puffs, puffs while Chocomel digs), over bare ground (footprints that fade after about 12 s), and on ice (a fading light-blue trail behind Pinda).
 - For a shader change, look at a tree, a character and the ground in the same view, and at the emote bubbles. For `title.gd`, open the title screen, move the mouse over the letters and hover over buttons.
 - `scripts/import.sh` runs a headless import; a shader compile error shows in its output.
+- `scripts/shader-check.sh` (a few seconds, needs no import) compiles every `.gdshader` file and every shader inside a `.tres` or `.tscn` under the Compatibility renderer and exits 1 with the file name when one fails. It uses Godot's own shader compiler with the Compatibility rules, not the browser's GLSL compiler, so a look check in the browser is still a person's step.
 
 ## Decisions
 

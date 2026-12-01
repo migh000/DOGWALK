@@ -96,8 +96,20 @@ var settings_defaults : Dictionary = {
 	}
 }
 
+## The web build draws at the canvas size the browser gives it (window size times
+## devicePixelRatio). Above this many pixels the 3D view renders at a lower scale, so a large or
+## high-DPI screen stays sharp in the menus without the 3D becoming too heavy (#43).
+const WEB_MAX_3D_PIXELS := 2560 * 1440
+
+## On the web the browser owns the window: the window mode and resolution settings do nothing
+## there, and the settings menu hides them.
+var on_web := OS.has_feature("web")
+
 func _ready() -> void:
 	menu_theme = load("res://source/user_interface/menus/menu_theme.tres")
+	if on_web:
+		get_viewport().size_changed.connect(fit_web_3d_scale)
+		fit_web_3d_scale.call_deferred()
 	
 	default_font_size = menu_theme.default_font_size
 	set_ui_scale_based_on_resolution(get_tree().root.content_scale_size)
@@ -182,7 +194,24 @@ func auto_save_store(value: bool) -> void:
 	config.set_value("General", "auto_save", value)
 	Settings.save_settings()
 
+## The 3D render scale for a view of `size` pixels: 1.0 up to WEB_MAX_3D_PIXELS, less above.
+static func web_3d_scale(size: Vector2i) -> float:
+	var pixels := float(size.x) * float(size.y)
+	if pixels <= WEB_MAX_3D_PIXELS:
+		return 1.0
+	return sqrt(WEB_MAX_3D_PIXELS / pixels)
+
+func fit_web_3d_scale() -> void:
+	var viewport := get_viewport()
+	# The window's real pixels: under canvas_items stretch the visible rect is the 2D layout
+	# size (about 1920x1080), not what the 3D draws.
+	var size := get_window().size
+	viewport.scaling_3d_scale = web_3d_scale(size)
+	print("settings: web view %dx%d, 3D scale %.2f" % [size.x, size.y, viewport.scaling_3d_scale])
+
 func resolution_apply(resolution: Vector2i) -> void:
+	if on_web:
+		return
 	get_tree().root.content_scale_size = resolution
 	if get_window().mode == Window.MODE_WINDOWED:
 		center_window()
@@ -198,6 +227,8 @@ func resolution_store(resolution: Vector2i) -> void:
 	Settings.save_settings()
 
 func window_mode_apply(mode_name: String) -> void:
+	if on_web:
+		return
 	var mode
 	match mode_name:
 		"FULLSCREEN":

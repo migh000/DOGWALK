@@ -1,10 +1,11 @@
 name: release
 
 # Three ways in (docs/architecture.md, "Built and shipped"):
-#   - Run workflow (workflow_dispatch) on main: the next vMAJOR.MINOR.PATCH tag, three builds,
-#     then the tag and a GitHub Release with the zips and SHA256SUMS.
+#   - Run workflow (workflow_dispatch) on main: the next vMAJOR.MINOR.PATCH tag, four builds
+#     (Linux, Windows, macOS and the web build), then the tag and a GitHub Release with the
+#     zips and SHA256SUMS.
 #   - A person pushes a v* tag: the same builds and release from that tag, no new tag.
-#   - A push to main: the Linux build only, kept as a workflow artifact for 7 days.
+#   - A push to main: the Linux build and the web build, kept as workflow artifacts for 7 days.
 # The version is written into config/version of the build's working copy only; nothing is
 # committed. A failed build creates no tag and no release.
 #
@@ -202,8 +203,84 @@ jobs:
           if-no-files-found: error
           retention-days: ${{ env.KIND == 'main' && 7 || 1 }}
 
+  web:
+    needs: version
+    runs-on: ubuntu-24.04
+    # scripts/build-web.sh makes and imports a throwaway copy: about half an hour.
+    timeout-minutes: 90
+    env:
+      KIND: ${{ needs.version.outputs.kind }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+
+      - name: Get Godot ${{ env.GODOT_VERSION }} and its export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          tpz="Godot_v${GODOT_VERSION}_export_templates.tpz"
+          cd "$RUNNER_TEMP"
+          curl -sSLO "$base/$zip"
+          curl -sSLO "$base/$tpz"
+          curl -sSLO "$base/SHA512-SUMS.txt"
+          grep -E " ($zip|$tpz)\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip" -d godot
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$templates"
+          unzip -q "$tpz" -d tpl
+          mv tpl/templates/* "$templates/"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >>"$GITHUB_ENV"
+          rm -rf "$zip" "$tpz" SHA512-SUMS.txt tpl
+
+      - name: Get ffmpeg
+        # scripts/web/make-copy.sh re-codes the music with it.
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg >/dev/null
+          fi
+          ffmpeg -hide_banner -version | head -1
+
+      - name: Write the version into the working copy
+        run: |
+          set -euo pipefail
+          if [ "$KIND" = main ]; then
+            written=$(scripts/version.sh --write)
+          else
+            written=$(scripts/version.sh --write "$VERSION")
+          fi
+          if [ "$written" != "$VERSION" ]; then
+            echo "::error::Version $written, expected $VERSION."
+            exit 1
+          fi
+          grep '^config/version=' project.godot
+
+      - name: Build the web version
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out/web"
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$out" "$dist"
+          scripts/build-web.sh "$out"
+          name="dogwalk-$VERSION-web.zip"
+          (cd "$out" && zip -q -r "$dist/$name" .)
+          rm -rf "$out"
+          ls -l "$dist"
+
+      - name: Keep the build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dogwalk-${{ env.VERSION }}-web
+          path: ${{ runner.temp }}/dist/*.zip
+          if-no-files-found: error
+          retention-days: ${{ env.KIND == 'main' && 7 || 1 }}
+
   publish:
-    needs: [version, build]
+    needs: [version, build, web]
     if: needs.version.outputs.kind != 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -225,7 +302,7 @@ jobs:
         working-directory: dist
         run: |
           set -euo pipefail
-          for slug in linux windows macos; do
+          for slug in linux windows macos web; do
             test -s "dogwalk-$VERSION-$slug.zip"
           done
           sha256sum dogwalk-*.zip >SHA256SUMS
