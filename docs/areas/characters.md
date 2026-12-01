@@ -40,6 +40,7 @@ Chocomel the dog (the player's character) and Pinda the kid (an autonomous chara
 ## Must stay true
 
 - Chocomel, Pinda, Camera and Leash are children of one `Player` scene and talk through the signal connections in `player.tscn` (`source/entities/player.tscn`, `[connection ...]` lines).
+- Code sets the camera's field of view through `GameCamera.view_fov` (vertical, as at 16:9), not `camera3D.fov`. In the web build a window narrower than 16:9 gets a wider vertical angle, so the view keeps the 16:9 width and the menu's 3D title is not cut. At 16:9 or wider, and on desktop, `camera3D.fov` is `view_fov` (`source/entities/player_entities/camera.gd`, `fitted_fov`; `source/user_interface/menus/main_menu.gd`, `source/sequences/ending.gd`).
 - `Context.pinda`, `Context.chocomel` and `Context.player` are set in each node's `_ready`, so a scene that reads them runs after the player scene is in the tree (`source/entities/player_entities/pinda.gd`, `_ready`; `source/entities/player.gd`, `_ready`).
 - A character state changes only when its queued animation state starts playing. `queue_next_character_state` ignores a second queue request, and `force_next_character_state` sets the state at once (`source/entities/player_entities/chocomel.gd`, `set_animation_tree_travel`, `queue_next_character_state`).
 - Pinda and Chocomel use the same queue pattern, with different state machine paths: Chocomel reads `parameters/animation states/playback`, Pinda reads `parameters/AnimationStates/playback` (`source/entities/player_entities/pinda.gd`, `set_animation_tree_travel`).

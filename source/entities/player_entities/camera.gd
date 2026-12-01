@@ -68,6 +68,14 @@ var chocomel_position : Vector3
 @export var camera_pivot : Node3D
 @export var camera3D : Camera3D
 
+## The vertical field of view the game asks for, as on a 16:9 screen. Write this, not
+## camera3D.fov: in a window narrower than 16:9 the web build widens the vertical angle so the
+## view keeps the 16:9 width and nothing at the sides is cut (#43). Elsewhere camera3D.fov is
+## this value as it is.
+var view_fov := 60.0
+const DESIGN_ASPECT := 16.0 / 9.0
+var fit_narrow_windows := OS.has_feature("web")
+
 # Shared player variables. These are fallback values to be replaced on _ready()
 @onready var maximum_leash_length := 8.0
 
@@ -79,6 +87,7 @@ func _ready() -> void:
 	Context.camera = self
 	
 	camera_base_transform = camera3D.transform
+	view_fov = camera3D.fov
 	
 	# Get variables from player if one is present
 	if player != null:
@@ -150,7 +159,7 @@ func _process(delta: float) -> void:
 		zoom_factor = lerp(zoom_factor, target_zoom_factor, CAMERA_SMOOTHING * delta)
 		global_position = lerp(global_position, target_position, CAMERA_SMOOTHING * delta)
 		global_transform.basis = Basis(lerp(global_basis.get_rotation_quaternion(), Quaternion.IDENTITY, CAMERA_SMOOTHING * delta))
-		camera3D.fov = lerp(camera3D.fov, target_camera_fov, CAMERA_SMOOTHING * delta)
+		view_fov = lerp(view_fov, target_camera_fov, CAMERA_SMOOTHING * delta)
 	
 	var camera_pivot_transform := Transform3D.IDENTITY
 	var pivot_scale : Vector3 = lerp(camera_near_scale, camera_far_scale, zoom_factor)
@@ -186,8 +195,20 @@ func _process(delta: float) -> void:
 		camera3D.transform = Transform3D.IDENTITY
 	
 	target_camera_fov = lerp(camera_near_fov, camera_far_fov, zoom_factor)
+	camera3D.fov = fitted_fov(view_fov, get_viewport().get_visible_rect().size)
 	
 	set_dof_blur()
+
+
+## The camera's vertical fov for `fov` (vertical, at 16:9) in a view of `size`: the same value at
+## 16:9 or wider; in a narrower view, larger, so the horizontal angle stays that of 16:9.
+func fitted_fov(fov : float, size : Vector2) -> float:
+	if not fit_narrow_windows or size.y <= 0.0:
+		return fov
+	var aspect := size.x / size.y
+	if aspect >= DESIGN_ASPECT:
+		return fov
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) / 2.0) * DESIGN_ASPECT / aspect))
 
 
 func set_dof_blur() -> void:

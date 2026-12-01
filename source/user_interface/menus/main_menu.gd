@@ -67,7 +67,7 @@ func init_camera():
 	# Init Camera
 	Context.camera.current_camera_state = Context.camera.camera_states.DIRECTED
 	Context.camera.global_transform = camera_start_transform
-	Context.camera.camera3D.fov = reference_camera.fov
+	Context.camera.view_fov = reference_camera.fov
 
 func init_buttons():
 	continue_button.pressed.connect(_on_continue_button_pressed)
