@@ -254,8 +254,9 @@ func _deps(path: String) -> PackedStringArray:
 	return out
 
 
-## Every game script under `dir`. Not the tests, the tools, the build scripts or the import
-## plugin: the game never runs them.
+## Every game script and shader under `dir`. Not the tests, the tools, the build scripts or
+## the import plugin: the game never runs them. Shaders are small text files, and a script can
+## build a shader's path at run time (the line addon does), which no dependency shows.
 func _scripts(dir: String, out: Array[String]) -> void:
 	var d := DirAccess.open(dir)
 	if d == null:
@@ -266,7 +267,7 @@ func _scripts(dir: String, out: Array[String]) -> void:
 			continue
 		_scripts(path, out)
 	for f in d.get_files():
-		if f.ends_with(".gd"):
+		if f.ends_with(".gd") or f.ends_with(".gdshader") or f.ends_with(".gdshaderinc"):
 			out.append(dir.path_join(f))
 
 
@@ -275,8 +276,8 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene"))
 	if main_scene.begins_with("uid://"):
 		main_scene = ResourceUID.get_id_path(ResourceUID.text_to_id(main_scene))
-	# Every script, and what it preloads: the autoloads name the game's classes, so all of
-	# them compile before the first scene (the web boot scene) shows (#25).
+	# Every script and what it preloads: the autoloads name the game's classes, so all of
+	# them compile before the first scene (the web boot scene) shows (#25). Every shader too.
 	var boot_roots: Array[String] = []
 	_scripts("res://", boot_roots)
 	for prop in ProjectSettings.get_property_list():
