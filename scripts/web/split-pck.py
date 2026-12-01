@@ -13,8 +13,8 @@ files of each. Every file of FULL_PCK goes to exactly one pack:
   - the plan's late packs (`late`) last, after `rest`. Exits 1 when a video (`.ogv`) is in any
     other pack: only the end of the game needs one (#27).
 Writes `index.pck` (the boot pack, which the page loads with the engine), `<name>.pck` for
-each other pack, and `packs.json`: [{"name", "file", "bytes", "sha256", "needs"}] in download
-order. Exits 1 when a file would be in two packs or a size limit is broken (LIMITS).
+each other pack, and `packs.json`: [{"name", "file", "bytes", "sha256", "needs",
+"before_play"}] in download order. Exits 1 when a file would be in two packs or a size limit is broken (LIMITS).
 """
 import hashlib
 import json
@@ -26,12 +26,13 @@ import sys
 MB = 1024 * 1024
 # The size limits. The design's are 10 MB boot, 40 MB before play and 200 MB in total
 # (docs/designs/2026-11-30-web-build.md, "How the build makes it"). The owner raised them for
-# now on #24 (2026-11-30 and 2026-12-01): before play 110 MB, and the total to fit 512 px
-# textures plus the 81 MB credits video. On #25 (2026-12-01) the boot pack to 30 MB, as it
-# holds every script and what it preloads. #37 brings them back down.
+# now on #24 (2026-11-30 and 2026-12-01): the total to fit 512 px textures plus the 81 MB
+# credits video. On #25 the boot pack to 30 MB, as it holds every script and what it
+# preloads. On #26 before play to 115 MB, as the zones with ground arrive before play.
+# #37 brings them back down.
 LIMITS = [
     ("boot pack", ["boot"], 30 * MB),
-    ("before play (boot, start, shared)", ["boot", "start", "shared"], 110 * MB),
+    ("before play (boot and the packs marked before_play)", "before_play", 115 * MB),
     ("all packs", None, 250 * MB),
 ]
 MAGIC = b"GDPC"
@@ -130,6 +131,7 @@ def main():
     plan = json.load(open(plan_path))
     late = list(plan.get("late", []))
     order = list(plan["order"]) + ["rest"] + late
+    before_play = list(plan.get("before_play", ["start", "shared"]))
 
     # Which pack each source file is in, from the plan.
     pack_of_source = {}
@@ -182,7 +184,8 @@ def main():
         data = open(os.path.join(out, file), "rb").read()
         needs = plan["needs"].get(name, ["boot"] if name != "boot" else [])
         manifest.append({"name": name, "file": file, "bytes": len(data),
-                         "sha256": hashlib.sha256(data).hexdigest(), "needs": needs})
+                         "sha256": hashlib.sha256(data).hexdigest(), "needs": needs,
+                         "before_play": name in before_play})
         sizes[name] = len(data)
         print(f"pack {name}: {file}, {len(entries)} files, {len(data) / MB:.1f} MB")
     if len(seen) != len(files):
@@ -195,6 +198,8 @@ def main():
     patch_html(out, manifest)
 
     for label, names, limit in LIMITS:
+        if names == "before_play":
+            names = ["boot"] + before_play
         total = sum(v for k, v in sizes.items() if names is None or k in names)
         mark = "ok  " if total <= limit else "FAIL"
         print(f"{mark} {label}: {total / MB:.1f} MB of at most {limit / MB:.0f} MB")
