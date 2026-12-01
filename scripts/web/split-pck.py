@@ -9,7 +9,9 @@ files of each. Every file of FULL_PCK goes to exactly one pack:
   - a file the plan names, and what Godot made of it in the export (its `.import` or `.remap`
     file and the files those point to, such as `.godot/imported/...`), to that file's pack;
   - Godot's own project files (`project.binary`, `.godot/*.cfg`, `.godot/*.bin`) to `boot`;
-  - anything else to a last pack, `rest`.
+  - anything else to `rest`, fetched after the plan's packs;
+  - the plan's late packs (`late`) last, after `rest`. Exits 1 when a video (`.ogv`) is in any
+    other pack: only the end of the game needs one (#27).
 Writes `index.pck` (the boot pack, which the page loads with the engine), `<name>.pck` for
 each other pack, and `packs.json`: [{"name", "file", "bytes", "sha256", "needs",
 "before_play"}] in download order. Exits 1 when a file would be in two packs or a size limit is broken (LIMITS).
@@ -127,13 +129,14 @@ def main():
     full, plan_path, out = sys.argv[1:]
     version, files = read_pck(full)
     plan = json.load(open(plan_path))
-    order = list(plan["order"]) + ["rest"]
+    late = list(plan.get("late", []))
+    order = list(plan["order"]) + ["rest"] + late
     before_play = list(plan.get("before_play", ["start", "shared"]))
 
     # Which pack each source file is in, from the plan.
     pack_of_source = {}
     status = 0
-    for name in plan["order"]:
+    for name in list(plan["order"]) + late:
         for src in plan["packs"][name]:
             if src in pack_of_source and pack_of_source[src] != name:
                 print(f"FAIL: {src} is planned in {pack_of_source[src]} and {name}")
@@ -160,6 +163,9 @@ def main():
             continue
         src = source_of.get(entry, entry)
         pack_of[entry] = pack_of_source.get(src, "rest")
+        if src.endswith(".ogv") and pack_of[entry] not in late:
+            print(f"FAIL: the video {src} is in {pack_of[entry]}, not in a late pack ({', '.join(late) or 'none'})")
+            status = 1
 
     # Write the packs, and the manifest in download order.
     os.makedirs(out, exist_ok=True)

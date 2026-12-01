@@ -59,7 +59,7 @@ func _start(manifest: Array, base: String) -> void:
 		before.append(n)
 		todo.append_array(needs[n])
 	_loader = PackLoader.new()
-	_loader.name = "PackLoader"
+	_loader.name = PackLoader.NODE_NAME
 	get_tree().root.add_child(_loader)
 	_loader.progress.connect(_on_progress)
 	_loader.ready_to_play.connect(_on_ready_to_play, CONNECT_ONE_SHOT)

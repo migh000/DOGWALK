@@ -14,6 +14,8 @@ signal ready_to_play
 signal all_mounted
 
 const STORE := "user://packs"
+## The node name the web boot scene gives the loader under the tree's root.
+const NODE_NAME := "PackLoader"
 
 ## Seconds to wait before fetching a failed pack again.
 @export var retry_delay := 5.0
@@ -26,6 +28,44 @@ var _ready_sent := false
 var _done_bytes := 0
 var _total_bytes := 0
 var _http: HTTPRequest
+var _bytes := {}
+
+
+## The loader still fetching `pack_name`, or null when there is nothing to wait for: not the
+## web build, a manifest without that pack, or the pack is mounted already.
+static func pending(tree: SceneTree, pack_name: String) -> PackLoader:
+	var loader := tree.root.get_node_or_null(NODE_NAME) as PackLoader
+	if loader == null or not loader.is_pending(pack_name):
+		return null
+	return loader
+
+
+## Whether `pack_name` is in the manifest and not mounted yet.
+func is_pending(pack_name: String) -> bool:
+	for entry in _queue:
+		if entry["name"] == pack_name:
+			return true
+	return false
+
+
+## The size of `pack_name` in the manifest, in bytes (0 when it is not there).
+func pack_bytes(pack_name: String) -> int:
+	return _bytes.get(pack_name, 0)
+
+
+## How much of `pack_name` has arrived, in bytes.
+func fetched_bytes(pack_name: String) -> int:
+	if mounted.has(pack_name):
+		return pack_bytes(pack_name)
+	if not _queue.is_empty() and _queue[0]["name"] == pack_name and _http != null:
+		return maxi(_http.get_downloaded_bytes(), 0)
+	return 0
+
+
+## Returns once `pack_name` is mounted (at once when it is not pending).
+func wait_for(pack_name: String) -> void:
+	while is_pending(pack_name):
+		await pack_mounted
 
 
 ## Starts fetching. `manifest` is the parsed packs.json; `base_url` is where its files are
@@ -36,6 +76,7 @@ func start(manifest: Array, base_url: String, skip: PackedStringArray, before_pl
 	_before_play = before_play
 	for entry in manifest:
 		_total_bytes += int(entry["bytes"])
+		_bytes[entry["name"]] = int(entry["bytes"])
 		if skip.has(entry["name"]):
 			_done_bytes += int(entry["bytes"])
 			mounted.append(entry["name"])

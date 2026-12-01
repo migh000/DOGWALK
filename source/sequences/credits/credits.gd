@@ -22,6 +22,12 @@ var sequence_process = {
 var video_player : VideoStreamPlayer
 var credits_start_timer : Timer
 
+## The web build's late pack: the making-of video and the credits music (scripts/web/packs.gd).
+const LATE_PACK := "ending"
+const VIDEO := "res://assets/videos/credits_making_of.ogv"
+const CREDITS_MUSIC := "res://assets/music/OUTRO.ogg"
+var loading_label : Label
+
 @export var slide_stack : Node
 
 
@@ -51,6 +57,16 @@ func start():
 	if Context.debug.skip_credits:
 		stop()
 		return
+	
+	# On the web the video and the credits music arrive in a late pack: wait on the first
+	# screen, while the outro filler clip plays on. Elsewhere there is no loader to wait for.
+	var loader := PackLoader.pending(get_tree(), LATE_PACK)
+	if loader != null:
+		# Hide the main menu first, as below: its Credits button must not start a second credits
+		# sequence while this one waits.
+		Context.menu_ui.main_menu.hide()
+		await wait_for_late_pack(loader)
+	use_late_pack()
 	
 	get_tree().paused = true
 	Context.background_elements_ui.making_of.show()
@@ -88,8 +104,7 @@ func init_credits():
 	Context.background_elements_ui.video_container.add_child(video_player)
 	video_player.owner = owner
 	
-	# load, not preload: on the web the video arrives in a late pack, after the scripts compile.
-	video_player.stream = load("res://assets/videos/credits_making_of.ogv")
+	# The stream is set in use_late_pack: on the web the video arrives in a late pack.
 	video_player.expand = true
 	
 	credits_start_timer = Timer.new()
@@ -97,6 +112,49 @@ func init_credits():
 	add_child(credits_start_timer)
 	credits_start_timer.owner = owner
 	credits_start_timer.wait_time = 5.0
+
+## Shows the first screen with a loading line until the late pack is mounted. The tree is not
+## paused here: the loader fetches the pack in the background.
+func wait_for_late_pack(loader : PackLoader) -> void:
+	print('Credits wait for the %s pack' % LATE_PACK)
+	loading_label = Label.new()
+	loading_label.name = "LoadingCredits"
+	loading_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	loading_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	loading_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(loading_label)
+	var title := get_node_or_null("TITLE") as Label
+	if title:
+		title.show()
+	show()
+	var update := func(_done : int, _total : int) -> void:
+		loading_label.text = "Loading the credits… %d of %d MB" % [
+			loader.fetched_bytes(LATE_PACK) / 1048576, loader.pack_bytes(LATE_PACK) / 1048576]
+	update.call(0, 0)
+	loader.progress.connect(update)
+	await loader.wait_for(LATE_PACK)
+	loader.progress.disconnect(update)
+	loading_label.queue_free()
+	loading_label = null
+	if title:
+		title.hide()
+	hide()
+
+## Puts the video on the player and, where the web build's copy swapped it for the filler,
+## the credits music back on the music manager's `credits` clip.
+func use_late_pack() -> void:
+	video_player.stream = load(VIDEO)
+	if Context.music_manager == null:
+		return
+	var music := Context.music_manager.stream as AudioStreamInteractive
+	if music == null:
+		return
+	for i in music.clip_count:
+		if music.get_clip_name(i) == &"credits":
+			var current := music.get_clip_stream(i)
+			if current == null or current.resource_path != CREDITS_MUSIC:
+				music.set_clip_stream(i, load(CREDITS_MUSIC))
 
 ## sequence logic
 	
