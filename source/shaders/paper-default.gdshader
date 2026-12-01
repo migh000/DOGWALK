@@ -22,11 +22,13 @@ varying vec3 view_space_normal;
 const int bayer_n = 4;
 
 // Scene depth at `uv`, 1 at the near plane and 0 at the far plane, as Forward+ stores it
-// ("reverse-z"). Compatibility, the web renderer, stores 0 at the near plane, so the rim
-// below would come out on the wrong side of an edge there.
+// ("reverse-z"). Under Compatibility, the web renderer, Godot 4.4.1 fails to compile a
+// paper-default surface that reads the depth texture ("'depth_buffer' : undeclared
+// identifier" in the browser), and the surface is not drawn. So there it returns one value
+// everywhere: the edge rim (`fake_depth`) is off on the web, and the surface is drawn.
 float scene_depth(vec2 uv) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	return 1.0 - texture(DEPTH_TEXTURE, uv).r;
+	return 1.0;
 #else
 	return texture(DEPTH_TEXTURE, uv).r;
 #endif

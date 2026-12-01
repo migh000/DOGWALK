@@ -35,7 +35,7 @@ Visual effects that react to the dogs (footprints, snow trails and puffs, ice tr
 - Shader include paths are relative (`#include "./noise.gdshaderinc"`), so the `.gdshaderinc` files stay in `source/shaders/` next to the shaders that include them (`source/shaders/paper-default.gdshader`).
 - Material files reference shaders by path and uid, so moving or renaming a shader file breaks every material that uses it (`assets/lib/trees/pine_tree.tres`, `ext_resource` line for `paper-default.gdshader`).
 - Every shader compiles under both renderers: Forward+ on the desktop and Compatibility in the web build. `scripts/shader-check.sh` checks the Compatibility side (`scripts/shader_check.gd`).
-- `paper-default.gdshader` reads the depth texture only through its function `scene_depth`, which gives 1 at the near plane under both renderers. Forward+ stores depth that way; Compatibility stores 0 at the near plane, so a plain `texture(DEPTH_TEXTURE, ...)` read draws the edge rim (`fake_depth`) on the wrong side in the browser (`source/shaders/paper-default.gdshader`, `scene_depth`).
+- `paper-default.gdshader` reads the depth texture only through its function `scene_depth`. Under Forward+ it returns the depth (1 at the near plane). Under Compatibility it returns 1 everywhere, so the edge rim (`fake_depth`) is off in the browser: Godot 4.4.1's web renderer fails to compile a paper-default surface that reads the depth texture ("'depth_buffer' : undeclared identifier"), and the surface is then not drawn (`source/shaders/paper-default.gdshader`, `scene_depth`). `scripts/shader-check.sh` does not catch that error, because it does not run the browser's GLSL compiler.
 
 ## Easy to break
 
