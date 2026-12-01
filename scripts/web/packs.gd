@@ -241,6 +241,15 @@ func _deps(path: String) -> PackedStringArray:
 				p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
 			if p.begins_with("res://") and p.get_extension() != "ogv" and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
 				out.append(p)
+	if path.ends_with(".gdshader") or path.ends_with(".gdshaderinc"):
+		# Dependencies do not list a shader's `#include`; without it the shader fails to compile.
+		var inc := RegEx.create_from_string("#include\\s+\"([^\"]+)\"")
+		for m in inc.search_all(FileAccess.get_file_as_string(path)):
+			var p := m.get_string(1)
+			if not p.begins_with("res://"):
+				p = path.get_base_dir().path_join(p).simplify_path()
+			if FileAccess.file_exists(p):
+				out.append(p)
 	_deps_cache[path] = out
 	return out
 

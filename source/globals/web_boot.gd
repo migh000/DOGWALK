@@ -19,6 +19,9 @@ func _ready() -> void:
 	if not OS.has_feature("web"):
 		get_tree().change_scene_to_file.call_deferred(GAME)
 		return
+	# The game state starts as GAMEPLAY, and in that state SaveManager saves every 5 s: it
+	# would write an empty save while the packs arrive, and the menu would offer Continue.
+	GameStatus.current_game_state = GameStatus.game_states.LOADING
 	var base := String(JavaScriptBridge.eval("new URL('.', window.location.href).href", true))
 	_fetch_manifest(base)
 
