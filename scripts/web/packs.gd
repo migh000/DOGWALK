@@ -11,8 +11,9 @@ extends SceneTree
 #    zone scene holds its parts with their transforms relative to the world.
 # 2. Lists the files each pack needs, following dependencies (and the `res://` paths written
 #    in scripts) from its roots:
-#    boot: the autoloads, and the main scene with what it needs except the world;
-#    start: the small world;
+#    boot: every game script and what it preloads, the autoloads, the files project settings
+#    name, and the web boot scene (`application/run/main_scene.web`);
+#    start: the game's main scene and the small world;
 #    shared: what two or more zones need that boot and start do not hold;
 #    one pack per zone: what is left of that zone's needs.
 #    Writes {"order": [pack names], "packs": {name: [res paths]}, "needs": {name: [packs it
@@ -52,57 +53,12 @@ func _init() -> void:
 			if FileAccess.file_exists(file):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 		print("packs: removed %s from the copy, no pack needs it after the cut" % p)
-	if not _add_mount(plan):
-		quit(1)
-		return
-	plan["packs"]["boot"].append("res://web/mount_packs.gd")
 	var f := FileAccess.open(args[0], FileAccess.WRITE)
 	f.store_string(JSON.stringify(plan, "  "))
 	f.close()
 	for name in plan["order"]:
 		print("packs: plan %s, %d files" % [name, plan["packs"][name].size()])
 	quit()
-
-
-## Until the menu-first loader of step 6 (#25) exists, the copy gets a first autoload that
-## mounts every other pack before the game starts. The page fetches the packs first
-## (scripts/web/split-pck.py adds that to index.html). Only in the copy, never in the checkout.
-func _add_mount(plan: Dictionary) -> bool:
-	var names := PackedStringArray()
-	for name in plan["order"]:
-		if name != "boot":
-			names.append("%s.pck" % name)
-	names.append("rest.pck")
-	var path := "res://web/mount_packs.gd"
-	var src := "extends Node\n" \
-		+ "# Written by scripts/web/packs.gd in the web build's copy only.\n" \
-		+ "const PACKS := %s\n\n" % JSON.stringify(names) \
-		+ "func _init() -> void:\n" \
-		+ "\tif not OS.has_feature(\"web\"):\n" \
-		+ "\t\treturn\n" \
-		+ "\tfor file in PACKS:\n" \
-		+ "\t\tif not (ProjectSettings.load_resource_pack(file) or ProjectSettings.load_resource_pack(\"/\" + file)):\n" \
-		+ "\t\t\tpush_error(\"web packs: cannot mount \" + file)\n"
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		printerr("packs: cannot write %s" % path)
-		return false
-	f.store_string(src)
-	f.close()
-	var key := "autoload/WebPacks"
-	ProjectSettings.set_setting(key, "*" + path)
-	var first := 1 << 30
-	for prop in ProjectSettings.get_property_list():
-		var k: String = prop["name"]
-		if k.begins_with("autoload/") and k != key:
-			first = mini(first, ProjectSettings.get_order(k))
-	ProjectSettings.set_order(key, first - 1)
-	var err := ProjectSettings.save()
-	if err != OK:
-		printerr("packs: cannot save the copy's project.godot (%d)" % err)
-		return false
-	print("packs: added the WebPacks autoload, which mounts %d packs" % names.size())
-	return true
 
 
 ## The parts of a zone as nodes of `world`, by their paths in the map.
@@ -276,13 +232,33 @@ func _deps(path: String) -> PackedStringArray:
 			out.append(p)
 	if path.ends_with(".gd"):
 		# A script can load a file by its path at run time; dependencies do not list that.
-		var re := RegEx.create_from_string("\"(res://[^\"]+)\"")
+		# A preload by uid (`preload("uid://...")`) is in the text too.
+		var re := RegEx.create_from_string("\"((?:res|uid)://[^\"]+)\"")
 		for m in re.search_all(FileAccess.get_file_as_string(path)):
 			var p := m.get_string(1)
-			if p.get_extension() != "ogv" and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
+			if p.begins_with("uid://"):
+				var id := ResourceUID.text_to_id(p)
+				p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
+			if p.begins_with("res://") and p.get_extension() != "ogv" and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
 				out.append(p)
 	_deps_cache[path] = out
 	return out
+
+
+## Every game script under `dir`. Not the tests, the tools, the build scripts or the import
+## plugin: the game never runs them.
+func _scripts(dir: String, out: Array[String]) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for sub in d.get_directories():
+		var path := dir.path_join(sub)
+		if sub.begins_with(".") or path in ["res://tests", "res://tools", "res://scripts", "res://addons/blender_studio_gltf_import"]:
+			continue
+		_scripts(path, out)
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
 
 
 func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
@@ -290,7 +266,10 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 	var main_scene := String(ProjectSettings.get_setting("application/run/main_scene"))
 	if main_scene.begins_with("uid://"):
 		main_scene = ResourceUID.get_id_path(ResourceUID.text_to_id(main_scene))
-	var boot_roots: Array[String] = [main_scene]
+	# Every script, and what it preloads: the autoloads name the game's classes, so all of
+	# them compile before the first scene (the web boot scene) shows (#25).
+	var boot_roots: Array[String] = []
+	_scripts("res://", boot_roots)
 	for prop in ProjectSettings.get_property_list():
 		var key: String = prop["name"]
 		var value = ProjectSettings.get_setting(key)
@@ -304,13 +283,15 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 			if p != main_scene and p.begins_with("res://") and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
 				boot_roots.append(p)
 
-	var stop_world := {world_path: true}
+	var stop := {world_path: true, main_scene: true}
 	var boot := {}
 	for r in boot_roots:
-		boot.merge(_closure(r, stop_world))
+		boot.merge(_closure(r, stop))
+	# The game's own main scene and the small world: what the game needs before it starts.
 	var start := {}
-	for p in _closure(world_path, boot):
-		start[p] = true
+	for r in [main_scene, world_path]:
+		for p in _closure(r, boot):
+			start[p] = true
 	var closures := {}
 	var count := {}
 	for z in zone_scenes:
@@ -327,7 +308,7 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 
 	var order: Array[String] = ["boot", "start", "shared"]
 	var packs := {"boot": boot.keys(), "start": start.keys(), "shared": shared.keys()}
-	var needs := {"boot": boot_roots, "start": [world_path], "shared": []}
+	var needs := {"boot": boot_roots, "start": [main_scene, world_path], "shared": []}
 	for zone in map["zones"]:
 		var z: String = zone["name"]
 		if not zone_scenes.has(z):
