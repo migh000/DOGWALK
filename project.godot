@@ -60,6 +60,7 @@ window/size/mode=3
 window/size/mode.web=0
 window/size/initial_position_type=3
 window/stretch/mode="viewport"
+window/stretch/mode.web="canvas_items"
 window/stretch/aspect="expand"
 mouse_cursor/custom_image="uid://kcwun8id06o2"
 mouse_cursor/custom_image_hotspot=Vector2(12.5, 5)
