@@ -15,14 +15,25 @@ extends SceneTree
 #    name, and the web boot scene (`application/run/main_scene.web`);
 #    start: the game's main scene and the small world;
 #    shared: what two or more zones need that boot and start do not hold;
-#    one pack per zone: what is left of that zone's needs.
-#    Writes {"order": [pack names], "packs": {name: [res paths]}, "needs": {name: [packs it
-#    needs mounted first]}} as JSON.
+#    one pack per zone: what is left of that zone's needs;
+#    late packs (LATE): files only the end of the game needs, fetched after every other pack.
+#    Writes {"order": [pack names], "late": [late pack names], "packs": {name: [res paths]},
+#    "needs": {name: [packs it needs mounted first]}} as JSON.
+# 0. Before both, in the copy only, the music's `credits` clip gets the `outro` clip's stream
+#    (the short filler), so the music manager no longer needs OUTRO.ogg at start. The credits
+#    scene puts OUTRO.ogg back once its late pack is mounted (source/sequences/credits/credits.gd).
 #    A file the plan does not name goes to the `rest` pack (scripts/web/split-pck.py).
 
 const MAP_PATH := "res://scripts/web/zones.json"
 const ZONE_DIR := "res://web/zones"
 const STUB_PREFIX := "ZoneStub_"
+## Late packs and their files: the making-of video and the credits music (#27).
+const LATE := {
+	"ending": ["res://assets/videos/credits_making_of.ogv", "res://assets/music/OUTRO.ogg"],
+}
+const MUSIC := "res://source/audio/music/music_manager_stream_player.tres"
+
+var _late_files := {}
 
 var _deps_cache := {}
 # The scenes a split node was made from (the SE-world model). The cut copies their parts out,
@@ -35,6 +46,12 @@ func _init() -> void:
 	if args.size() != 1:
 		printerr("usage: godot --headless --path <copy> -s res://scripts/web/packs.gd -- <plan.json>")
 		quit(2)
+		return
+	for name in LATE:
+		for p in LATE[name]:
+			_late_files[p] = true
+	if not _swap_credits_music():
+		quit(1)
 		return
 	var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MAP_PATH))
 	var zone_scenes := _cut(map)
@@ -59,6 +76,31 @@ func _init() -> void:
 	for name in plan["order"]:
 		print("packs: plan %s, %d files" % [name, plan["packs"][name].size()])
 	quit()
+
+
+## In the copy: the `credits` clip plays the `outro` clip's stream, so OUTRO.ogg can be late.
+func _swap_credits_music() -> bool:
+	var music := load(MUSIC) as AudioStreamInteractive
+	if music == null:
+		printerr("packs: %s is not an AudioStreamInteractive" % MUSIC)
+		return false
+	var credits := -1
+	var outro := -1
+	for i in music.clip_count:
+		match String(music.get_clip_name(i)):
+			"credits":
+				credits = i
+			"outro":
+				outro = i
+	if credits < 0 or outro < 0:
+		printerr("packs: %s has no `credits` or `outro` clip" % MUSIC)
+		return false
+	music.set_clip_stream(credits, music.get_clip_stream(outro))
+	if ResourceSaver.save(music, MUSIC) != OK:
+		printerr("packs: cannot save %s" % MUSIC)
+		return false
+	print("packs: the credits clip plays the outro clip's stream in the copy")
+	return true
 
 
 ## The parts of a zone as nodes of `world`, by their paths in the map.
@@ -226,8 +268,8 @@ func _deps(path: String) -> PackedStringArray:
 		if p.begins_with("uid://"):
 			var id := ResourceUID.text_to_id(p)
 			p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
-		if p.get_extension() == "ogv":
-			continue  # a video goes to the last pack, `rest` (its own late pack is step 8, #27)
+		if _late_files.has(p):
+			continue  # a late pack's file (LATE)
 		if p.begins_with("res://") and FileAccess.file_exists(p):
 			out.append(p)
 	if path.ends_with(".gd"):
@@ -239,7 +281,7 @@ func _deps(path: String) -> PackedStringArray:
 			if p.begins_with("uid://"):
 				var id := ResourceUID.text_to_id(p)
 				p = ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else ""
-			if p.begins_with("res://") and p.get_extension() != "ogv" and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
+			if p.begins_with("res://") and not _late_files.has(p) and (FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import")):
 				out.append(p)
 	if path.ends_with(".gdshader") or path.ends_with(".gdshaderinc"):
 		# Dependencies do not list a shader's `#include`; without it the shader fails to compile.
@@ -350,6 +392,16 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 			if want.has(other):
 				list.append(other)
 		needs_packs[name] = list
+	# The late packs: their files only, fetched last. What they need is already mounted.
+	var late: Array[String] = []
+	for name in LATE:
+		var files := []
+		for p in LATE[name]:
+			if FileAccess.file_exists(p) or FileAccess.file_exists(p + ".import"):
+				files.append(p)
+		late.append(name)
+		packs[name] = files
+		needs_packs[name] = ["boot"]
 	for name in packs:
 		packs[name].sort()
-	return {"order": order, "packs": packs, "needs": needs_packs}
+	return {"order": order, "late": late, "packs": packs, "needs": needs_packs}

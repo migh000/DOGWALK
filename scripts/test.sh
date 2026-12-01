@@ -28,4 +28,5 @@ check() { # scene, expected number of "tests successful!" lines
 check tests/unit_tests_value_slicer.tscn 3
 check tests/unit_tests_zones.tscn 4
 check tests/unit_tests_pack_loader.tscn 1
+check tests/unit_tests_late_pack.tscn 2
 exit $status
