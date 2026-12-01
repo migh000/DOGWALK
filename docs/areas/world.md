@@ -56,7 +56,7 @@ The playable level, its lighting, and the environment art (sets, library pieces,
 
 - `tests/unit_tests_zone_stub.tscn` (run by `scripts/test.sh`): the fence blocks before the zone's pack is mounted, no frame adds more than 8 nodes, and the fence is gone at the end.
 - `scripts/import.sh`: imports assets, fails on more than 6 import errors (about 1 min after the first import). Run it for any change under `assets/`.
-- `scripts/check.sh`: runs the unit tests and fails if the import changed a tracked file (about 5 s). The only unit test is `tests/unit_tests_value_slicer.tscn`, which covers `source/utility/value_slicer.gd`. Only the zone map (`tests/unit_tests_zones.tscn`) and the zone stub (above) have tests in this area (`ls tests/`).
+- `scripts/check.sh`: runs the unit tests and fails if the import changed a tracked file (about 5 s). Only the zone map (`tests/unit_tests_zones.tscn`) and the zone stub (above) have tests in this area (`ls tests/`).
 - By hand: `godot --path .` starts `game.tscn`. Check that the menu camera shows the world, the lights fade when you walk between the clearing and the forest, bridges and the pond look right, and the ending camera view matches the world. For a single level scene, open it in the editor and run it with F6.
 
 ## Decisions
