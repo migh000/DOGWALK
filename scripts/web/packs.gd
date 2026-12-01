@@ -326,7 +326,17 @@ func _plan(map: Dictionary, zone_scenes: Dictionary) -> Dictionary:
 	var order: Array[String] = ["boot", "start", "shared"]
 	var packs := {"boot": boot.keys(), "start": start.keys(), "shared": shared.keys()}
 	var needs := {"boot": boot_roots, "start": [main_scene, world_path], "shared": []}
+	# The zones needed before play come first, so the loader fetches nothing else before them;
+	# the other zones follow in the map's order.
+	var first: Array = map.get("before_play", [])
+	var zones: Array = []
 	for zone in map["zones"]:
+		if first.has(zone["name"]):
+			zones.append(zone)
+	for zone in map["zones"]:
+		if not first.has(zone["name"]):
+			zones.append(zone)
+	for zone in zones:
 		var z: String = zone["name"]
 		if not zone_scenes.has(z):
 			continue
