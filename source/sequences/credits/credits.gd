@@ -88,7 +88,8 @@ func init_credits():
 	Context.background_elements_ui.video_container.add_child(video_player)
 	video_player.owner = owner
 	
-	video_player.stream = preload("res://assets/videos/credits_making_of.ogv")
+	# load, not preload: on the web the video arrives in a late pack, after the scripts compile.
+	video_player.stream = load("res://assets/videos/credits_making_of.ogv")
 	video_player.expand = true
 	
 	credits_start_timer = Timer.new()

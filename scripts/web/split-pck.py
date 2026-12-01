@@ -24,11 +24,11 @@ import sys
 MB = 1024 * 1024
 # The size limits. The design's are 10 MB boot, 40 MB before play and 200 MB in total
 # (docs/designs/2026-11-30-web-build.md, "How the build makes it"). The owner raised them for
-# now on #24 (2026-11-30 and 2026-12-01): boot 15 MB, before play 110 MB, and the total to fit
-# 512 px textures plus the credits video (81 MB), which the game needs to start. #37 brings
-# them back down.
+# now on #24 (2026-11-30 and 2026-12-01): before play 110 MB, and the total to fit 512 px
+# textures plus the 81 MB credits video. On #25 (2026-12-01) the boot pack to 30 MB, as it
+# holds every script and what it preloads. #37 brings them back down.
 LIMITS = [
-    ("boot pack", ["boot"], 15 * MB),
+    ("boot pack", ["boot"], 30 * MB),
     ("before play (boot, start, shared)", ["boot", "start", "shared"], 110 * MB),
     ("all packs", None, 250 * MB),
 ]
@@ -104,26 +104,18 @@ def remap_targets(blob):
 
 
 def patch_html(out, manifest):
-    """Make index.html fetch every pack before the game starts, and give the boot pack's new
-    size to its progress bar. The WebPacks autoload (scripts/web/packs.gd) then mounts them.
-    Until step 6 (#25) brings the menu-first loader."""
+    """Give the boot pack's new size to the page's progress bar (`fileSizes` in index.html).
+    The page loads only the boot pack; its boot scene fetches the others (#25)."""
     path = os.path.join(out, "index.html")
     if not os.path.exists(path):
         return
     html = open(path, encoding="utf-8").read()
-    sizes = {m["file"]: m["bytes"] for m in manifest}
     m = re.search(r"const GODOT_CONFIG = (\{.*\});", html)
-    start = "\t\tengine.startGame({"
-    end = "\t\t}).then(() => {\n\t\t\tsetStatusMode('hidden');"
-    if not m or html.count(start) != 1 or html.count(end) != 1:
-        sys.exit("FAIL: index.html is not the shape this script knows (Godot 4.4 default shell)")
+    if not m:
+        sys.exit("FAIL: index.html has no GODOT_CONFIG (not Godot 4.4's default shell)")
     config = json.loads(m.group(1))
-    config["fileSizes"].update(sizes)
+    config["fileSizes"]["index.pck"] = next(e["bytes"] for e in manifest if e["file"] == "index.pck")
     html = html.replace(m.group(0), "const GODOT_CONFIG = " + json.dumps(config, separators=(",", ":")) + ";")
-    extra = [f for f in sizes if f != "index.pck"]
-    html = html.replace(start, "\t\tPromise.all(%s.map((p) => engine.preloadFile(p, p))).then(() => engine.startGame({"
-                        % json.dumps(extra))
-    html = html.replace(end, "\t\t})).then(() => {\n\t\t\tsetStatusMode('hidden');")
     open(path, "w", encoding="utf-8").write(html)
 
 
